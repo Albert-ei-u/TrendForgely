@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Light & clean: white, ink, one solid blue accent. No gradients.
+   Token names kept from the previous theme: violet = primary blue,
+   cyan = secondary ink-blue, pink = warm highlight (used sparingly). */
+:root {
+  --bg: 0 0% 100%;
+  --surface: 240 5% 97%;
+  --elevated: 0 0% 100%;
+  --line: 240 6% 90%;
+  --fg: 240 6% 6%;
+  --muted: 240 4% 44%;
+  --violet: 221 83% 53%;
+  --cyan: 224 76% 40%;
+  --pink: 25 95% 53%;
+  --success: 152 62% 36%;
+  --danger: 0 72% 50%;
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    @apply border-line;
+  }
+  html {
+    @apply bg-bg text-fg antialiased;
+  }
+  body {
+    @apply bg-bg font-sans;
+  }
+  ::selection {
+    background: hsl(var(--violet) / 0.18);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--line));
+    border-radius: 999px;
+    border: 2px solid hsl(var(--bg));
+  }
+}
+
+@layer components {
+  /* Card surface: solid white, hairline border, soft shadow. */
+  .glass {
+    @apply border border-line bg-elevated shadow-[0_1px_2px_rgba(16,16,20,0.04)];
+  }
+  /* Was a gradient; now a solid accent color. */
+  .text-gradient {
+    @apply text-violet;
+  }
+  /* Dotted paper texture for hero sections. */
+  .grid-bg {
+    background-image: radial-gradient(hsl(var(--fg) / 0.12) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .ticker {
+    animation: ticker 40s linear infinite;
+  }
+  .ticker:hover {
+    animation-play-state: paused;
+  }
+  @keyframes ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}

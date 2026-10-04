@@ -1,0 +1,35 @@
+# A string used to distinguish different Supabase projects
+project_id = "trendforgely"
+
+# The url your local database will listen for connections on
+[db]
+port = 54322
+# The maximum number of connections for development users
+max_connections = 20
+# The shared_buffers value for the database
+shared_buffers = "128MB"
+
+# The schema to expose in the API
+[api]
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+# The extra schemas to expose in the API
+extra_search_path = ["public"]
+# The maximum number of rows to return from a request
+max_rows = 1000
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://localhost:3000"]
+# The email templates to use
+email_template = {}
+# The OAuth providers to enable
+external = {}
+
+[storage]
+# The maximum file size allowed for uploads
+file_size_limit = "50MiB"
+
+# The email templates for auth emails
+[auth.email]
+template = {}

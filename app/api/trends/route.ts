@@ -1,0 +1,27 @@
+import { NextResponse } from "next/server";
+import { getGlobalTrends, getLocalTrends, searchTrends } from "@/lib/trends/fetch";
+import { REGIONS } from "@/lib/trends/regions";
+
+export const runtime = "nodejs";
+
+// GET /api/trends?region=US&q=optional
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  // Default region: user's pick, else hosting geo header (Vercel), else US.
+  const code = (url.searchParams.get("region") || req.headers.get("x-vercel-ip-country") || "US").toUpperCase();
+  const region = REGIONS.find((r) => r.code === code) ?? REGIONS[0];
+  const q = url.searchParams.get("q");
+
+  try {
+    if (q) {
+      return NextResponse.json({ region, search: await searchTrends(q, region.code), global: [], local: [] });
+    }
+    const [global, local] = await Promise.all([
+      getGlobalTrends(region.code),
+      getLocalTrends(region.name, region.code),
+    ]);
+    return NextResponse.json({ region, global, local });
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+  }
+}
