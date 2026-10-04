@@ -25,6 +25,8 @@
     @apply border-line;
   }
   html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
     @apply bg-bg text-fg antialiased;
   }
   body {

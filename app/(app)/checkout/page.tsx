@@ -115,6 +115,38 @@ function Checkout() {
     <div className="mx-auto max-w-6xl">
       <PageHeader title={paid ? "Your files are ready" : "Export"} description={project.topic} />
 
+      {/* Progress: Review → Plan → Pay → Download */}
+      <div className="mb-8 flex items-center">
+        {["Review", "Choose plan", "Pay", "Download"].map((label, i, arr) => {
+          const current = paid ? 3 : paying ? 2 : 1;
+          const done = i < current;
+          const active = i === current;
+          return (
+            <div key={label} className="flex flex-1 items-center last:flex-none">
+              <div className="flex items-center gap-2">
+                <motion.span
+                  animate={{ scale: active ? 1.1 : 1 }}
+                  className={cn(
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 text-xs font-semibold transition-colors",
+                    done && "border-success bg-success text-white",
+                    active && "border-violet bg-violet text-white shadow-glow",
+                    !done && !active && "border-line bg-elevated text-muted"
+                  )}
+                >
+                  {done ? <Check className="h-4 w-4" /> : i + 1}
+                </motion.span>
+                <span className={cn("hidden text-sm sm:inline", active ? "font-medium text-fg" : "text-muted")}>{label}</span>
+              </div>
+              {i < arr.length - 1 && (
+                <div className="mx-3 h-0.5 flex-1 overflow-hidden rounded-full bg-line">
+                  <motion.div className="h-full bg-success" initial={false} animate={{ width: done ? "100%" : "0%" }} transition={{ duration: 0.5 }} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
         {/* Preview */}
         <div className="space-y-4">

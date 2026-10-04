@@ -14,6 +14,7 @@ import { Badge, Card, CountUp, Segmented, Skeleton } from "@/components/ui/misc"
 import { countAssets, loadProject, saveProject, setVideoBlob, type GeneratedText, type Project } from "@/lib/project";
 import { getSaved, newId, putProject } from "@/lib/library";
 import { makeVideo, splitIntoCaptions, type Aspect } from "@/lib/video/makeVideo";
+import { PostPreview } from "@/components/studio/post-preview";
 import { cn, postJSON } from "@/lib/utils";
 
 const PLATFORMS = [
@@ -82,6 +83,7 @@ function Studio() {
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState(0);
   const [copied, setCopied] = useState("");
+  const [preview, setPreview] = useState<Record<string, boolean>>({});
   const ready = useRef(false);
 
   const apply = (p: Project) => {
@@ -204,7 +206,7 @@ function Studio() {
   return (
     <div className="mx-auto max-w-7xl">
       {/* Topic bar */}
-      <Card className="relative mb-6 overflow-hidden p-6">
+      <Card id="studio-top" className="relative mb-6 scroll-mt-6 overflow-hidden p-6">
         
         <div className="relative flex flex-col gap-4 md:flex-row md:items-center">
           <div className="min-w-0 flex-1">
@@ -234,6 +236,48 @@ function Studio() {
         ) : null}
       </Card>
 
+      {/* Progress */}
+      {(() => {
+        const steps = [
+          { label: "Topic", done: !!topic, target: "top" },
+          { label: "Platforms", done: platforms.length > 0, target: "controls" },
+          { label: "Copy", done: texts.some((t) => t.text), target: "copy" },
+          { label: "Visuals", done: !!thumbnail || variations.length > 0, target: "visuals" },
+          { label: "Video", done: !!video, target: "visuals" },
+          { label: "Export", done: false, target: "export" },
+        ];
+        const current = steps.findIndex((s) => !s.done);
+        return (
+          <div className="mb-6 flex items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-elevated p-1.5">
+            {steps.map((s, i) => (
+              <button
+                key={s.label}
+                onClick={() =>
+                  s.target === "export"
+                    ? assets > 0 && (window.location.href = "/checkout")
+                    : document.getElementById(`studio-${s.target}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+                className={cn(
+                  "relative flex flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition",
+                  i === current ? "text-white" : s.done ? "text-fg" : "text-muted hover:text-fg"
+                )}
+              >
+                {i === current && <motion.span layoutId="studio-step" className="absolute inset-0 rounded-xl bg-violet" />}
+                <span
+                  className={cn(
+                    "relative grid h-5 w-5 place-items-center rounded-full text-[10px]",
+                    s.done ? "bg-success text-white" : i === current ? "bg-white/25" : "bg-surface"
+                  )}
+                >
+                  {s.done ? <Check className="h-3 w-3" strokeWidth={3} /> : i + 1}
+                </span>
+                <span className="relative">{s.label}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
+
       {!topic && (
         <p className="mb-6 text-sm text-muted">
           No topic yet — <Link href="/dashboard" className="text-violet hover:underline">browse live trends</Link> or type your own above.
@@ -242,7 +286,7 @@ function Studio() {
 
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         {/* Controls */}
-        <Card className="h-fit lg:sticky lg:top-10">
+        <Card id="studio-controls" className="h-fit scroll-mt-6 lg:sticky lg:top-10">
           <Section icon={Layers} title="Platforms" action={<span className="text-[11px]">{platforms.length} selected</span>}>
             <div className="grid grid-cols-4 gap-2">
               {PLATFORMS.map((p) => {
@@ -298,7 +342,7 @@ function Studio() {
         {/* Canvas */}
         <div className="min-w-0 space-y-6">
           {/* Texts */}
-          <div>
+          <div id="studio-copy" className="scroll-mt-6">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold">Copy</h2>
               {texts.length > 0 && (
@@ -323,7 +367,21 @@ function Studio() {
                           <div className="flex items-center gap-2 border-b border-line px-4 py-3">
                             <Icon className="h-4 w-4 text-violet" />
                             <span className="text-sm font-medium">{t.label}</span>
-                            <div className="ml-auto flex">
+                            <div className="ml-auto flex items-center">
+                              <div className="mr-1 flex rounded-lg border border-line p-0.5 text-[11px]">
+                                {(["Edit", "Preview"] as const).map((m) => {
+                                  const on = (m === "Preview") === !!preview[t.platform];
+                                  return (
+                                    <button
+                                      key={m}
+                                      onClick={() => setPreview((p) => ({ ...p, [t.platform]: m === "Preview" }))}
+                                      className={cn("rounded-md px-2 py-0.5 transition", on ? "bg-fg text-white" : "text-muted hover:text-fg")}
+                                    >
+                                      {m}
+                                    </button>
+                                  );
+                                })}
+                              </div>
                               <Button
                                 variant="ghost" size="icon" aria-label="Copy"
                                 onClick={() => { navigator.clipboard.writeText(t.text ?? ""); setCopied(t.platform); setTimeout(() => setCopied(""), 1500); }}
@@ -337,6 +395,10 @@ function Studio() {
                           </div>
                           {t.error ? (
                             <p className="p-4 text-sm text-danger">{t.error}</p>
+                          ) : preview[t.platform] ? (
+                            <div className="flex-1 bg-surface/60">
+                              <PostPreview platform={t.platform} text={t.text ?? ""} image={thumbnail || variations[0]} topic={topic} />
+                            </div>
                           ) : (
                             <textarea
                               value={t.text}
@@ -361,7 +423,7 @@ function Studio() {
           </div>
 
           {/* Visuals */}
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div id="studio-visuals" className="grid scroll-mt-6 gap-4 xl:grid-cols-3">
             <Card className="p-4">
               <div className="mb-3 flex items-center gap-2 text-sm font-medium"><ImageIcon className="h-4 w-4 text-violet" /> Thumbnail</div>
               {busy.thumb ? <Skeleton className="aspect-video" /> : thumbnail ? <Preview src={thumbnail} alt="Thumbnail" className="aspect-video" /> : (

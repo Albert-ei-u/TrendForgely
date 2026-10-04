@@ -13,6 +13,11 @@ import { Badge, Card } from "@/components/ui/misc";
 import { PLANS } from "@/lib/plans";
 import { FeaturesBento } from "@/components/landing/features";
 import { PlatformPreview } from "@/components/landing/platform-preview";
+import { LandingCta } from "@/components/landing/cta";
+import { Steps } from "@/components/landing/steps";
+import { Pricing } from "@/components/landing/pricing";
+import { LandingFooter } from "@/components/landing/footer";
+import { LandingNavbar } from "@/components/landing/navbar";
 import { cn } from "@/lib/utils";
 
 const fade = {
@@ -343,20 +348,7 @@ function PlatformPicker() {
 export default function Landing() {
   return (
     <div className="relative overflow-x-hidden">
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-bg/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Logo />
-          <nav className="hidden gap-8 text-sm text-muted md:flex">
-            <a href="#features" className="hover:text-fg">Features</a>
-            <a href="#how" className="hover:text-fg">How it works</a>
-            <a href="#pricing" className="hover:text-fg">Pricing</a>
-            <Link href="/about" className="hover:text-fg">About</Link>
-          </nav>
-          <Link href="/dashboard" className={buttonVariants({ size: "sm" })}>
-            Open app <ArrowRight />
-          </Link>
-        </div>
-      </header>
+      <LandingNavbar />
 
       {/* Hero */}
       <section className="relative px-5 pb-20 pt-36 text-center">
@@ -413,86 +405,27 @@ export default function Landing() {
       <PlatformPicker />
 
       {/* How it works */}
-      <section id="how" className="border-y border-line bg-surface px-5 py-24">
+      <section id="how" className="border-y border-line bg-surface/60 px-5 py-24">
         <div className="mx-auto max-w-6xl">
-          <motion.h2 {...fade} className="mb-14 text-center font-display text-4xl font-semibold tracking-tight">
-            Four steps. Under a minute.
-          </motion.h2>
-          <div className="grid gap-4 md:grid-cols-4">
-            {[
-              ["Spot", "Pick a live trend or type your own idea."],
-              ["Shape", "Choose platforms, tone, and add your own instructions."],
-              ["Forge", "Texts, thumbnail, art and a short video, generated together."],
-              ["Ship", "Export clean HD files and post everywhere."],
-            ].map(([t, d], i) => (
-              <motion.div key={t} {...fade} transition={{ ...fade.transition, delay: i * 0.08 }}>
-                <Card className="group h-full p-6 transition hover:-translate-y-1 hover:border-violet">
-                  <span className="font-display text-5xl font-semibold text-fg/10 transition group-hover:text-violet">0{i + 1}</span>
-                  <h3 className="mt-4 font-display text-xl font-semibold">{t}</h3>
-                  <p className="mt-2 text-sm text-muted">{d}</p>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
+          <Steps />
         </div>
       </section>
 
       {/* Pricing */}
       <section id="pricing" className="mx-auto max-w-6xl px-5 py-24">
-        <motion.div {...fade} className="mb-14 text-center">
-          <h2 className="font-display text-4xl font-semibold tracking-tight">Free to create. Pay to export.</h2>
-          <p className="mt-3 text-muted">Generate and preview as much as you like. Only pay when you download.</p>
+        <motion.div {...fade}>
+          <Pricing />
         </motion.div>
-        <div className="grid gap-4 md:grid-cols-4">
-          {PLANS.map((p) => (
-            <motion.div key={p.id} {...fade}>
-              <Card className={cn("relative flex h-full flex-col p-6 transition hover:-translate-y-1 hover:shadow-lift", p.popular && "border-violet ring-1 ring-violet")}>
-                {p.popular && <Badge className="absolute -top-2.5 left-6 border-violet bg-violet text-white">Most popular</Badge>}
-                <h3 className="font-medium">{p.name}</h3>
-                <p className="text-xs text-muted">{p.tagline}</p>
-                <p className="my-5 font-display text-4xl font-semibold">
-                  ${p.price}
-                  <span className="text-sm font-normal text-muted">{p.interval ? "/mo" : " once"}</span>
-                </p>
-                <ul className="mb-6 space-y-2 text-sm text-muted">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-violet" /> {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/dashboard" className={cn(buttonVariants({ variant: p.popular ? "primary" : "outline" }), "mt-auto")}>
-                  Get started
-                </Link>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
       </section>
 
       {/* CTA */}
       <section className="px-5 pb-24">
-        <motion.div {...fade} className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl bg-violet p-12 text-center text-white md:p-16">
-          <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:22px_22px]" />
-          <h2 className="relative font-display text-4xl font-semibold tracking-tight md:text-5xl">The next trend is already starting.</h2>
-          <p className="relative mx-auto mt-4 max-w-md opacity-80">Be the first creator to post about it.</p>
-          <Link href="/dashboard" className={cn(buttonVariants({ size: "lg" }), "relative mt-8 bg-white text-violet shadow-none hover:bg-white/90")}>
-            Open TrendForgely <ArrowRight />
-          </Link>
+        <motion.div {...fade}>
+          <LandingCta />
         </motion.div>
       </section>
 
-      <footer className="border-t border-line px-5 py-10">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-muted md:flex-row">
-          <Logo />
-          <div className="flex gap-6">
-            <Link href="/about" className="hover:text-fg">About</Link>
-            <a href="#pricing" className="hover:text-fg">Pricing</a>
-            <Link href="/community" className="hover:text-fg">Community</Link>
-          </div>
-          <p>© 2026 TrendForgely</p>
-        </div>
-      </footer>
+      <LandingFooter />
     </div>
   );
 }
