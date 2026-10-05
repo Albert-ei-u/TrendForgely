@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { generateImage, type ImageStyle } from "@/lib/ai/image";
 import { generateText } from "@/lib/ai/text";
 import { imagePromptFor } from "@/lib/ai/prompts";
@@ -14,6 +15,9 @@ const SIZES = {
 
 // Returns the image as a data URL so the client can show it, watermark it, or use it in a video.
 export async function POST(req: Request) {
+  const limited = rateLimit(req, LIMITS.image);
+  if (limited) return limited;
+
   try {
     const { topic, prompt, style, aspect, seed } = await req.json();
     if (!topic && !prompt) {

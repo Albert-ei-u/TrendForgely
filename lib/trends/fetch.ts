@@ -1,7 +1,9 @@
-// Free trend sources: Google News RSS (no key) + Reddit public JSON (no key).
+// Free trend sources: Google Trends (real search volume), YouTube most-popular
+// (real views), Google News RSS and Reddit as fallbacks.
 // Results are cached in memory for 1 hour ("Updated every hour").
 
 import { generateJSON } from "@/lib/ai/text";
+import { googleTrends, youtubePopular } from "./sources";
 
 export type Trend = {
   id: string;
@@ -12,6 +14,15 @@ export type Trend = {
   url: string;
   publishedAt: string;
   imageUrl: string;
+  /** Where the signal comes from. */
+  kind?: "search" | "video" | "news" | "social";
+  /** Approximate searches (Google Trends). */
+  searches?: number;
+  /** YouTube stats. */
+  views?: number;
+  likes?: number;
+  comments?: number;
+  channel?: string;
 };
 
 const GN_TOPICS: Record<string, string> = {
@@ -156,10 +167,23 @@ export async function getGlobalTrends(country = "US"): Promise<Trend[]> {
         ).catch(() => [])
       )
     );
-    const social = await reddit(6);
-    const all = [...perTopic.flat(), ...social.slice(0, 2)];
+    const news = perTopic.flat().map((t) => ({ ...t, kind: "news" as const }));
+    const [searches, social] = await Promise.all([googleTrends(country, 12), reddit(6)]);
+    const withImages = searches.map((t) => ({ ...t, imageUrl: t.imageUrl || trendImage(t.title, "Search") }));
+
+    // Real search momentum first (biggest volume), then news for breadth.
+    // Countries Google Trends doesn't cover (e.g. Rwanda) get news only.
+    const all = withImages.length
+      ? [...withImages.sort((a, b) => (b.searches ?? 0) - (a.searches ?? 0)).slice(0, 10), ...news.slice(0, 6)]
+      : [...news, ...social.slice(0, 2).map((t) => ({ ...t, kind: "social" as const }))];
     return addSummaries(all.slice(0, 16));
   });
+}
+
+/** Hit videos right now (YouTube most popular). Empty without YOUTUBE_API_KEY. */
+export async function getHitVideos(country = "US"): Promise<Trend[]> {
+  if (!process.env.YOUTUBE_API_KEY) return [];
+  return cached(`videos:${country}`, () => youtubePopular(country, 12));
 }
 
 export async function getLocalTrends(place: string, country = "US"): Promise<Trend[]> {

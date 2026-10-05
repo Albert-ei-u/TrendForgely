@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Check, Download, FileText, Image as ImageIcon, Clapperboard, Lock, ShieldCheck, PartyPopper, Wand2, Loader2 } from "lucide-react";
@@ -10,19 +10,40 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card, PageHeader } from "@/components/ui/misc";
 import { PLANS } from "@/lib/plans";
 import { countAssets, getVideoBlob, loadProject, type Project } from "@/lib/project";
-import { getSaved, putProject } from "@/lib/library";
+import { getSaved, markExportedLocally } from "@/lib/library";
+import { useAuth } from "@/components/auth-provider";
 import { downloadBlob, downloadUrl, extFromDataUrl, slug, textsAsFile } from "@/lib/download";
 import { makeVideo, splitIntoCaptions, type Aspect } from "@/lib/video/makeVideo";
 import { cn, postJSON } from "@/lib/utils";
 
 function Checkout() {
   const params = useSearchParams();
+  const router = useRouter();
+  const { configured, user, credits, refreshCredits } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
   const [plan, setPlan] = useState("pack");
   const [paying, setPaying] = useState(false);
   const [paid, setPaid] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
   const [rendering, setRendering] = useState(0);
+
+  /** Accounts on: ask the server to spend a credit. Returns true when unlocked. */
+  const unlock = async (projectId: string, quiet = false) => {
+    const res = await fetch("/api/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setPaid(true);
+      refreshCredits();
+      return true;
+    }
+    if (!quiet && res.status !== 402) toast.error(data.error || "Couldn't unlock your files.");
+    return false;
+  };
 
   useEffect(() => {
     const sessionId = params.get("session_id");
@@ -34,6 +55,26 @@ function Checkout() {
       return;
     }
     setVerifying(true);
+
+    if (configured) {
+      // Back from Stripe: the webhook grants credits within a few seconds. Retry until it lands.
+      (async () => {
+        const id = p?.id;
+        for (let i = 0; i < 8 && id; i++) {
+          if (await unlock(id, true)) {
+            toast.success("Payment confirmed. Your files are unlocked!");
+            setVerifying(false);
+            return;
+          }
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+        setVerifying(false);
+        toast("Payment received — finishing up. Refresh in a moment if your files aren't unlocked yet.");
+      })();
+      return;
+    }
+
+    // Accounts not configured: verify with Stripe directly and remember locally.
     fetch(`/api/checkout?session_id=${encodeURIComponent(sessionId)}`)
       .then((r) => r.json())
       .then(async (d) => {
@@ -42,17 +83,18 @@ function Checkout() {
         setPaid(true);
         toast.success("Payment confirmed. Your files are unlocked!");
         const id = d.projectId || p?.id;
-        const saved = id ? await getSaved(id).catch(() => undefined) : undefined;
-        if (saved) {
-          await putProject({ ...saved, paid: true });
-          setProject((cur) => cur ?? saved);
-        }
+        if (id) await markExportedLocally(id).catch(() => {});
       })
       .catch((e) => toast.error(e.message))
       .finally(() => setVerifying(false));
-  }, [params]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, configured]);
 
   const pay = async () => {
+    if (configured && !user) {
+      router.push(`/login?next=${encodeURIComponent("/checkout")}`);
+      return;
+    }
     setPaying(true);
     try {
       const { url } = await postJSON<{ url: string }>("/api/checkout", { planId: plan, projectId: project?.id, topic: project?.topic });
@@ -61,6 +103,13 @@ function Checkout() {
       toast.error((e as Error).message);
       setPaying(false);
     }
+  };
+
+  const useCredit = async () => {
+    if (!project?.id) return;
+    setUnlocking(true);
+    if (await unlock(project.id)) toast.success("Unlocked with 1 credit.");
+    setUnlocking(false);
   };
 
   const downloadVideo = async () => {
@@ -207,6 +256,16 @@ function Checkout() {
           <Card className="h-fit p-5 lg:sticky lg:top-10">
             <h2 className="mb-1 font-display text-xl font-semibold">Unlock your files</h2>
             <p className="mb-5 text-sm text-muted">Remove watermarks and download everything in HD.</p>
+            {configured && user && (credits ?? 0) > 0 && (
+              <div className="mb-5 rounded-2xl border border-violet bg-violet-soft p-4">
+                <p className="text-sm font-medium">You have {credits} export credit{credits === 1 ? "" : "s"}</p>
+                <p className="mt-0.5 text-xs text-muted">Use one to unlock this project now. No payment needed.</p>
+                <Button className="mt-3 w-full" onClick={useCredit} loading={unlocking}>Use 1 credit</Button>
+              </div>
+            )}
+            {configured && !user && (
+              <p className="mb-4 rounded-xl bg-surface px-3 py-2 text-xs text-muted">You&apos;ll sign in first so your purchase is saved to your account.</p>
+            )}
             <div className="space-y-2">
               {PLANS.map((p) => (
                 <button

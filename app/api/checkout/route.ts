@@ -1,33 +1,32 @@
 import { NextResponse } from "next/server";
+import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { getPlan } from "@/lib/plans";
+import { stripe } from "@/lib/stripe";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
-const STRIPE = "https://api.stripe.com/v1";
-
-function key() {
-  const k = process.env.STRIPE_SECRET_KEY;
-  if (!k || !k.startsWith("sk_")) throw new Error("Stripe is not configured yet. Add STRIPE_SECRET_KEY (test mode) to .env.local.");
-  return k;
-}
-
-async function stripe(path: string, init?: { method?: string; body?: URLSearchParams }) {
-  const res = await fetch(`${STRIPE}${path}`, {
-    method: init?.method ?? "GET",
-    headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/x-www-form-urlencoded" },
-    body: init?.body,
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message || `Stripe error ${res.status}`);
-  return data;
-}
-
 // Create a Stripe Checkout session for a plan.
 export async function POST(req: Request) {
+  const limited = rateLimit(req, LIMITS.checkout);
+  if (limited) return limited;
+
   try {
     const { planId, projectId, topic } = await req.json();
     const plan = getPlan(planId);
     if (!plan) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
+
+    // With accounts on, payments are tied to the signed-in user so the webhook can grant credits.
+    let userId = "";
+    let email = "";
+    if (isSupabaseConfigured) {
+      const supabase = await createClient();
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return NextResponse.json({ error: "Please sign in to export." }, { status: 401 });
+      userId = data.user.id;
+      email = data.user.email ?? "";
+    }
 
     const origin = req.headers.get("origin") || new URL(req.url).origin;
     const body = new URLSearchParams({
@@ -41,8 +40,15 @@ export async function POST(req: Request) {
       "line_items[0][price_data][product_data][description]": topic ? `Export: ${String(topic).slice(0, 200)}` : plan.tagline,
       "metadata[planId]": plan.id,
       "metadata[projectId]": String(projectId ?? ""),
+      "metadata[userId]": userId,
     });
-    if (plan.interval) body.set("line_items[0][price_data][recurring][interval]", plan.interval);
+    if (userId) body.set("client_reference_id", userId);
+    if (email) body.set("customer_email", email);
+    if (plan.interval) {
+      body.set("line_items[0][price_data][recurring][interval]", plan.interval);
+      body.set("subscription_data[metadata][userId]", userId);
+      body.set("subscription_data[metadata][planId]", plan.id);
+    }
 
     const session = await stripe("/checkout/sessions", { method: "POST", body });
     return NextResponse.json({ url: session.url });

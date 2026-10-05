@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CountUp, Segmented, Skeleton } from "@/components/ui/misc";
 import { countAssets, loadProject, saveProject, setVideoBlob, type GeneratedText, type Project } from "@/lib/project";
-import { getSaved, newId, putProject } from "@/lib/library";
+import { getSaved, isUuid, newId, putProject } from "@/lib/library";
 import { makeVideo, splitIntoCaptions, type Aspect } from "@/lib/video/makeVideo";
 import { PostPreview } from "@/components/studio/post-preview";
 import { cn, postJSON } from "@/lib/utils";
@@ -119,7 +119,7 @@ function Studio() {
         setId(newId());
       } else if (session) {
         apply(session);
-        if (!session.id) setId(newId());
+        if (!session.id || !isUuid(session.id)) setId(newId());
       } else {
         setId(newId());
       }

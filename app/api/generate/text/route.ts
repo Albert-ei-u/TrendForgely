@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { generateText } from "@/lib/ai/text";
 import { contentPrompt, PLATFORMS, type Platform } from "@/lib/ai/prompts";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const limited = rateLimit(req, LIMITS.text);
+  if (limited) return limited;
+
   try {
     const { topic, platforms, tone, instructions } = await req.json();
 

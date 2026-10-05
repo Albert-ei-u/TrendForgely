@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { generateJSON } from "@/lib/ai/text";
 import { viralScorePrompt } from "@/lib/ai/prompts";
 
@@ -7,6 +8,9 @@ export const runtime = "nodejs";
 type Insights = { score: number; bestUploadTime: string; tags: string[] };
 
 export async function POST(req: Request) {
+  const limited = rateLimit(req, LIMITS.insights);
+  if (limited) return limited;
+
   try {
     const { topic } = await req.json();
     if (!topic) return NextResponse.json({ error: "topic is required" }, { status: 400 });

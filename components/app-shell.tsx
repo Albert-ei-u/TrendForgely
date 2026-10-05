@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command } from "lucide-react";
+import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { ForgeIcon, LaunchIcon, NewForgeIcon, OrbitIcon, RadarIcon, StackIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -144,6 +145,58 @@ function NavItem({ item, active, expanded }: { item: (typeof NAV)[number]; activ
   );
 }
 
+function AccountBlock({ expanded }: { expanded: boolean }) {
+  const { configured, user, credits, signOut } = useAuth();
+  const pathname = usePathname();
+
+  if (!configured || !user) {
+    return (
+      <Link
+        href={configured ? `/login?next=${encodeURIComponent(pathname)}` : "/checkout"}
+        className="group relative mt-2 flex h-11 items-center rounded-xl border border-line transition hover:border-violet"
+      >
+        <span className="grid w-11 shrink-0 place-items-center text-muted group-hover:text-violet"><LogIn className="h-[18px] w-[18px]" /></span>
+        {expanded ? (
+          <span className="text-xs leading-tight">
+            <span className="block font-medium">{configured ? "Sign in" : "Free plan"}</span>
+            <span className="text-muted">{configured ? "Sync & export" : "Previews are watermarked"}</span>
+          </span>
+        ) : (
+          <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg bg-fg px-2.5 py-1 text-xs text-bg opacity-0 shadow-lift transition group-hover:opacity-100">
+            {configured ? "Sign in" : "Free plan"}
+          </span>
+        )}
+      </Link>
+    );
+  }
+
+  const name = (user.user_metadata?.full_name as string | undefined) || user.email || "You";
+  const avatar = user.user_metadata?.avatar_url as string | undefined;
+  return (
+    <div className="group relative mt-2 flex h-12 items-center rounded-xl border border-line">
+      <span className="grid w-11 shrink-0 place-items-center">
+        {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatar} alt="" className="h-8 w-8 rounded-full object-cover" />
+        ) : (
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-violet text-xs font-semibold text-white">{name[0]?.toUpperCase()}</span>
+        )}
+      </span>
+      {expanded && (
+        <>
+          <span className="min-w-0 flex-1 text-xs leading-tight">
+            <span className="block truncate font-medium">{name}</span>
+            <span className="text-muted">{credits ?? 0} export credit{credits === 1 ? "" : "s"}</span>
+          </span>
+          <button onClick={signOut} className="mr-1.5 grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-fg/[0.05] hover:text-danger" aria-label="Sign out" title="Sign out">
+            <LogOut className="h-4 w-4" />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -263,13 +316,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             )}
           </div>
-          {expanded && (
-            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-2 rounded-xl border border-line p-3">
-              <p className="text-xs font-medium">Free plan</p>
-              <p className="mt-0.5 text-[11px] text-muted">Previews are watermarked.</p>
-              <Link href="/checkout" className="mt-1.5 inline-block text-[11px] font-medium text-violet hover:underline">Unlock HD exports →</Link>
-            </motion.div>
-          )}
+          <AccountBlock expanded={expanded} />
         </div>
       </motion.aside>
 

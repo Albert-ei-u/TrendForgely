@@ -4,9 +4,9 @@ export function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "trendforgely";
 }
 
-export function downloadUrl(url: string, filename: string) {
+function clickDownload(href: string, filename: string) {
   const a = document.createElement("a");
-  a.href = url;
+  a.href = href;
   a.download = filename;
   document.body.appendChild(a);
   a.click();
@@ -15,13 +15,20 @@ export function downloadUrl(url: string, filename: string) {
 
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
-  downloadUrl(url, filename);
+  clickDownload(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+/** Works for data URLs and for cloud (signed, cross-origin) URLs. */
+export async function downloadUrl(url: string, filename: string) {
+  if (url.startsWith("data:") || url.startsWith("blob:")) return clickDownload(url, filename);
+  const res = await fetch(url);
+  downloadBlob(await res.blob(), filename);
+}
+
 export function extFromDataUrl(d: string) {
-  const m = d.match(/^data:image\/(\w+)/);
-  return m ? (m[1] === "jpeg" ? "jpg" : m[1]) : "png";
+  const m = d.match(/^data:image\/(\w+)/) ?? d.match(/\.(jpg|jpeg|png|webp)(\?|$)/i);
+  return m ? (m[1].toLowerCase() === "jpeg" ? "jpg" : m[1].toLowerCase()) : "jpg";
 }
 
 export function textsAsFile(p: Project) {

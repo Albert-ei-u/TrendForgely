@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getGlobalTrends, getLocalTrends, searchTrends } from "@/lib/trends/fetch";
+import { getGlobalTrends, getHitVideos, getLocalTrends, searchTrends } from "@/lib/trends/fetch";
 import { REGIONS } from "@/lib/trends/regions";
 
 export const runtime = "nodejs";
@@ -16,11 +16,21 @@ export async function GET(req: Request) {
     if (q) {
       return NextResponse.json({ region, search: await searchTrends(q, region.code), global: [], local: [] });
     }
-    const [global, local] = await Promise.all([
+    const [global, local, videos] = await Promise.all([
       getGlobalTrends(region.code),
       getLocalTrends(region.name, region.code),
+      getHitVideos(region.code),
     ]);
-    return NextResponse.json({ region, global, local });
+    return NextResponse.json({
+      region,
+      global,
+      local,
+      videos,
+      sources: {
+        googleTrends: global.some((t) => t.kind === "search"),
+        youtube: Boolean(process.env.YOUTUBE_API_KEY),
+      },
+    });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }

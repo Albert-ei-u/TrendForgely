@@ -9,12 +9,13 @@ import { Logo } from "@/components/logo";
 const COLUMNS = [
   { title: "Product", links: [["Trend radar", "/dashboard"], ["Studio", "/studio"], ["Library", "/library"], ["Pricing", "/#pricing"]] },
   { title: "Create", links: [["Community formats", "/community"], ["New forge", "/studio?new=1"], ["Export", "/checkout"]] },
-  { title: "Company", links: [["About", "/about"], ["How it works", "/#how"], ["Features", "/#features"]] },
+  { title: "Company", links: [["About", "/about"], ["How it works", "/#how"], ["Privacy", "/privacy"], ["Terms", "/terms"]] },
 ] as const;
 
 export function LandingFooter() {
   const [email, setEmail] = useState("");
   const [joined, setJoined] = useState(false);
+  const [error, setError] = useState("");
 
   return (
     <footer className="relative overflow-hidden border-t border-line bg-surface">
@@ -33,9 +34,17 @@ export function LandingFooter() {
               </motion.p>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  if (/\S+@\S+\.\S+/.test(email)) setJoined(true);
+                  setError("");
+                  const res = await fetch("/api/newsletter", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email }),
+                  }).catch(() => null);
+                  const data = await res?.json().catch(() => ({}));
+                  if (res?.ok) setJoined(true);
+                  else setError(data?.error || "Something went wrong. Try again.");
                 }}
                 className="flex max-w-sm items-center gap-2 rounded-xl border border-line bg-elevated p-1.5 focus-within:border-violet"
               >
@@ -52,6 +61,9 @@ export function LandingFooter() {
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
+            )}
+            {error && !joined && (
+              <p className="mt-2 text-xs text-danger">{error}</p>
             )}
           </div>
 
