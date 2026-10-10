@@ -7,13 +7,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { LogoMark, Wordmark } from "@/components/logo";
-import { ForgeIcon, LaunchIcon, NewForgeIcon, OrbitIcon, RadarIcon, StackIcon } from "@/components/icons";
+import { ForgeIcon, LaunchIcon, NewForgeIcon, OrbitIcon, RadarIcon, ScopeIcon, StackIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 type NavIcon = (p: { active?: boolean; className?: string }) => React.ReactNode;
 
 export const NAV: { href: string; label: string; hint: string; key: string; icon: NavIcon }[] = [
   { href: "/dashboard", label: "Trends", hint: "Live radar", key: "T", icon: RadarIcon },
+  { href: "/niche", label: "Niche Intel", hint: "Study a field", key: "N", icon: ScopeIcon },
   { href: "/studio", label: "Studio", hint: "Forge content", key: "S", icon: ForgeIcon },
   { href: "/library", label: "Library", hint: "Saved projects", key: "L", icon: StackIcon },
   { href: "/community", label: "Community", hint: "Formats", key: "C", icon: OrbitIcon },

@@ -100,6 +100,22 @@ export function LaunchIcon({ active, className }: IconProps) {
   );
 }
 
+/** Niche Intel: a scope that locks onto a target. */
+export function ScopeIcon({ active, className }: IconProps) {
+  return (
+    <svg {...base} className={cn("h-5 w-5", className)}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      <motion.circle
+        cx="12" cy="12" r="3"
+        animate={active ? { r: [3, 4.2, 3], opacity: [1, 0.6, 1] } : { r: 3, opacity: 1 }}
+        transition={{ repeat: active ? Infinity : 0, duration: 1.6 }}
+      />
+      <circle cx="12" cy="12" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** Plus that turns into a spark — for "New forge". */
 export function NewForgeIcon({ className }: { className?: string }) {
   return (
