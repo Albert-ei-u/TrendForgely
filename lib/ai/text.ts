@@ -1,5 +1,5 @@
-// Free text generation. Provider is picked by AI_TEXT_PROVIDER (groq | mock).
-// Groq exposes an OpenAI-compatible API with a free tier.
+// Free-tier text generation. Provider is picked by AI_TEXT_PROVIDER (groq | mock).
+// Groq exposes an OpenAI-compatible API with free-tier access subject to limits.
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -17,8 +17,8 @@ async function groq(messages: ChatMessage[], opts: TextOptions): Promise<string>
 
   // Try the main model, then a smaller fallback if it's rate-limited or unavailable.
   const models = [
-    process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
-    process.env.GROQ_FALLBACK_MODEL || "llama-3.1-8b-instant",
+    process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+    process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
   ];
 
   let lastError = "";
