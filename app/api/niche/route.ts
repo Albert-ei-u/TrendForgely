@@ -19,7 +19,7 @@ const fmt = (n: number) => new Intl.NumberFormat("en", { notation: "compact" }).
 
 /** AI reads the numbers + titles + comments and explains the strategies behind them. */
 async function strategy(data: NicheData): Promise<StrategyReport | null> {
-  if (!process.env.GROQ_API_KEY || !data.videos.length) return null;
+  if (!process.env.OPENROUTER_API_KEY || !data.videos.length) return null;
   const list = data.videos
     .slice(0, 20)
     .map(
@@ -76,7 +76,7 @@ export async function GET(req: Request) {
   try {
     const data = await analyzeNicheData(q, region, days);
     const report = await strategy(data).catch(() => null);
-    return NextResponse.json({ ...data, report, aiEnabled: Boolean(process.env.GROQ_API_KEY) });
+    return NextResponse.json({ ...data, report, aiEnabled: Boolean(process.env.OPENROUTER_API_KEY) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }

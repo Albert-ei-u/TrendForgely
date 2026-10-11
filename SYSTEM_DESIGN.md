@@ -20,7 +20,7 @@ TrendForgely is an AI-powered content creation platform that allows users to:
                     │ HTTPS / WebSockets
                     ▼
 ┌─────────────────────────────────────────────────┐
-│               Supabase Backend                   │
+│               Supabase Backend                  │
 │  ┌──────────────┐ ┌──────────────┐ ┌──────────┐ │
 │  │   Supabase   │ │  PostgreSQL  │ │ Storage  │ │
 │  │     Auth     │ │   Database   │ │  Buckets │ │

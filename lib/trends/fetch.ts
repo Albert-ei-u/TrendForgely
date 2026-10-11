@@ -129,7 +129,7 @@ async function reddit(limit: number): Promise<Trend[]> {
 // One AI call rewrites headlines into short creator-friendly summaries. Optional; falls back silently.
 async function addSummaries(trends: Trend[]): Promise<Trend[]> {
   const missing = trends.filter((t) => !t.summary);
-  if (!missing.length || !process.env.GROQ_API_KEY) return trends;
+  if (!missing.length || !process.env.OPENROUTER_API_KEY) return trends;
   try {
     const out = await generateJSON<{ items: { id: string; summary: string }[] }>(
       [

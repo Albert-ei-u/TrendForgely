@@ -1,5 +1,5 @@
-// Free-tier text generation. Provider is picked by AI_TEXT_PROVIDER (groq | mock).
-// Groq exposes an OpenAI-compatible API with free-tier access subject to limits.
+// Free-tier text generation. Provider is picked by AI_TEXT_PROVIDER (openrouter | mock).
+// OpenRouter's free router selects an available zero-cost model for each request.
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -9,24 +9,29 @@ export type TextOptions = {
   json?: boolean;
 };
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-async function groq(messages: ChatMessage[], opts: TextOptions): Promise<string> {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new Error("GROQ_API_KEY is not set");
+async function openrouter(messages: ChatMessage[], opts: TextOptions): Promise<string> {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) throw new Error("OPENROUTER_API_KEY is not set");
 
-  // Try the main model, then a smaller fallback if it's rate-limited or unavailable.
+  // Keep a configurable model for testing, but default to OpenRouter's free router.
   const models = [
-    process.env.GROQ_MODEL || "openai/gpt-oss-20b",
-    process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b",
+    process.env.OPENROUTER_MODEL || "openrouter/free",
+    process.env.OPENROUTER_FALLBACK_MODEL || "openrouter/free",
   ];
 
   let lastError = "";
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetch(GROQ_URL, {
+      const res = await fetch(OPENROUTER_URL, {
         method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+          ...(process.env.NEXT_PUBLIC_SITE_URL ? { "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL } : {}),
+          "X-Title": "TrendForgely",
+        },
         body: JSON.stringify({
           model,
           messages,
@@ -59,8 +64,8 @@ function mock(messages: ChatMessage[], opts: TextOptions): string {
 }
 
 export async function generateText(messages: ChatMessage[], opts: TextOptions = {}): Promise<string> {
-  const provider = process.env.AI_TEXT_PROVIDER || (process.env.GROQ_API_KEY ? "groq" : "mock");
-  if (provider === "groq") return groq(messages, opts);
+  const provider = process.env.AI_TEXT_PROVIDER || (process.env.OPENROUTER_API_KEY ? "openrouter" : "mock");
+  if (provider === "openrouter") return openrouter(messages, opts);
   return mock(messages, opts);
 }
 

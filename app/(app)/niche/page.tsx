@@ -309,7 +309,7 @@ function Niche() {
                   <Card className="flex items-center gap-3 border-dashed p-4 text-sm">
                     <Sparkles className="h-5 w-5 text-violet" />
                     <span className="text-muted">
-                      {data.aiEnabled ? "The AI report couldn't be generated this time — the data below still shows the patterns." : "Add your free GROQ_API_KEY to get the AI strategy report (hooks, gaps and original ideas). The numbers below already show what works."}
+                      {data.aiEnabled ? "The AI report couldn't be generated this time — the data below still shows the patterns." : "Add your free OPENROUTER_API_KEY to get the AI strategy report (hooks, gaps and original ideas). The numbers below already show what works."}
                     </span>
                   </Card>
                 )}
