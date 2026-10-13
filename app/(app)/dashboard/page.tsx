@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowUpRight, Globe2, MapPin, RefreshCw, Search, Wand2, X, Flame, LayoutGrid, List, Clock, Layers, Radio, Newspaper, Eye, ThumbsUp, Play, KeyRound,
+  ArrowUpRight, ChevronDown, Globe2, MapPin, RefreshCw, Search, Wand2, X, Flame, LayoutGrid, List, Clock, Layers, Radio, Newspaper, Eye, ThumbsUp, Play, KeyRound,
 } from "lucide-react";
 import { REGIONS } from "@/lib/trends/regions";
 import type { Trend } from "@/lib/trends/fetch";
@@ -248,6 +248,8 @@ function Dashboard() {
   const [search, setSearch] = useState(q ?? "");
   const [cat, setCat] = useState("All");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const [regionOpen, setRegionOpen] = useState(false);
+  const regionMenuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Trend | null>(null);
   const [loadedAt, setLoadedAt] = useState<Date>();
 
@@ -257,6 +259,15 @@ function Dashboard() {
       setView((localStorage.getItem("tf-view") as "grid" | "list") || "grid");
     } catch {}
   }, []);
+
+  useEffect(() => {
+    if (!regionOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!regionMenuRef.current?.contains(event.target as Node)) setRegionOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [regionOpen]);
 
   useEffect(() => {
     setData(undefined);
@@ -297,7 +308,7 @@ function Dashboard() {
   const loading = !data && !error;
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto min-w-0 max-w-7xl">
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -326,19 +337,57 @@ function Dashboard() {
               </button>
             )}
           </form>
-          <label className="flex h-10 items-center gap-2 rounded-xl border border-line bg-elevated px-3 text-sm">
-            <Globe2 className="h-4 w-4 text-muted" />
-            <select
-              value={region || data?.region?.code || "US"}
-              onChange={(e) => {
-                setRegion(e.target.value);
-                save("tf-region", e.target.value);
-              }}
-              className="bg-transparent outline-none"
-            >
-              {REGIONS.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
-            </select>
-          </label>
+          {(() => {
+            const selectedCode = region || data?.region?.code || "US";
+            const selectedRegion = REGIONS.find((r) => r.code === selectedCode) ?? REGIONS[0];
+            return (
+              <div ref={regionMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setRegionOpen((open) => !open)}
+                  aria-haspopup="listbox"
+                  aria-expanded={regionOpen}
+                  className={cn(
+                    "flex h-10 min-w-[150px] items-center justify-between gap-3 rounded-xl border bg-elevated px-3 text-sm transition",
+                    regionOpen ? "border-violet shadow-[0_0_0_3px_hsl(var(--violet)/.12)]" : "border-line hover:border-fg/20"
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Globe2 className="h-4 w-4 shrink-0 text-muted" />
+                    <span className="truncate">{selectedRegion.name}</span>
+                  </span>
+                  <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", regionOpen && "rotate-180 text-violet")} />
+                </button>
+                {regionOpen && (
+                  <div role="listbox" aria-label="Select region" className="absolute right-0 top-[calc(100%+0.5rem)] z-50 max-h-80 w-56 overflow-y-auto rounded-2xl border border-line bg-elevated p-1.5 shadow-lift">
+                    {REGIONS.map((r) => {
+                      const selected = r.code === selectedCode;
+                      return (
+                        <button
+                          key={r.code}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            setRegion(r.code);
+                            save("tf-region", r.code);
+                            setRegionOpen(false);
+                          }}
+                          className={cn(
+                            "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition",
+                            selected ? "bg-violet text-white" : "text-fg hover:bg-violet-soft hover:text-violet"
+                          )}
+                        >
+                          <span>{r.name}</span>
+                          {selected && <span className="text-xs text-white/80">Selected</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           <div className="flex h-10 rounded-xl border border-line bg-elevated p-1">
             {([["grid", LayoutGrid], ["list", List]] as const).map(([v, I]) => (
               <button
@@ -372,7 +421,7 @@ function Dashboard() {
 
       {/* Category chips */}
       {!loading && cats.length > 2 && (
-        <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
+        <div className="mb-6 flex flex-wrap gap-2">
           {cats.map(([c, n]) => (
             <button
               key={c}
@@ -389,8 +438,8 @@ function Dashboard() {
 
       {error && <Card className="mb-6 border-danger/30 p-4 text-sm text-danger">Couldn&apos;t load trends: {error}</Card>}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-        <div>
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
               <Skeleton className="h-[380px] md:col-span-2 md:row-span-2" />
@@ -417,9 +466,9 @@ function Dashboard() {
                 </div>
               </div>
               {data?.videos?.length ? (
-                <div className="-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {data.videos.map((v, i) => (
-                    <motion.div key={v.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="w-72 shrink-0 snap-start">
+                    <motion.div key={v.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="min-w-0">
                       <div className="group overflow-hidden rounded-2xl border border-line bg-elevated transition hover:-translate-y-1 hover:border-violet hover:shadow-lift">
                         <button onClick={() => setOpen(v)} className="relative block aspect-video w-full overflow-hidden bg-surface">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
