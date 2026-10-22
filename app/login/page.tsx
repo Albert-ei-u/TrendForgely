@@ -92,6 +92,7 @@ function Login() {
                     onClick={google}
                     className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-elevated text-sm font-medium transition hover:border-fg/30 hover:shadow-lift active:scale-[0.98]"
                   >
+                    
                     <GoogleIcon /> Continue with Google
                   </button>
                   <div className="flex items-center gap-3 text-xs text-muted">
@@ -100,7 +101,7 @@ function Login() {
                   <form onSubmit={sendLink} className="space-y-3">
                     <div className="flex h-11 items-center gap-2 rounded-xl border border-line bg-elevated px-3 focus-within:border-violet">
                       <Mail className="h-4 w-4 text-muted" />
-                      
+
                       <input
                         type="email"
                         required
