@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowUpRight, Clock, Eye, Flame, Heart, KeyRound, Lightbulb, MessageCircle, Search, Sparkles, Target, Timer, TrendingUp,
+  ArrowUpRight, ChevronDown, Clock, Eye, Flame, Heart, KeyRound, Lightbulb, MessageCircle, Search, Sparkles, Target, Timer, TrendingUp,
   Wand2, Rocket, Users, CalendarDays, Quote,
 } from "lucide-react";
 import { Badge, Card, Skeleton } from "@/components/ui/misc";
@@ -118,10 +118,21 @@ function Niche() {
   const router = useRouter();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [region, setRegion] = useState(params.get("region") ?? "US");
+  const [regionOpen, setRegionOpen] = useState(false);
+  const regionMenuRef = useRef<HTMLDivElement>(null);
   const [days, setDays] = useState(Number(params.get("days")) || 30);
   const [data, setData] = useState<Result>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ message: string; needsKey?: string }>();
+
+  useEffect(() => {
+    if (!regionOpen) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!regionMenuRef.current?.contains(event.target as Node)) setRegionOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [regionOpen]);
 
   const run = async (query = q, r = region, d = days) => {
     if (!query.trim()) return;
@@ -170,9 +181,44 @@ function Niche() {
             <Search className="h-5 w-5 text-muted" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Your niche, e.g. “home workouts for busy moms”" className="h-full flex-1 bg-transparent outline-none placeholder:text-muted" />
           </div>
-          <select value={region} onChange={(e) => setRegion(e.target.value)} className="h-12 rounded-xl bg-surface px-3 text-sm outline-none">
-            {REGIONS.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
-          </select>
+          <div ref={regionMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setRegionOpen((open) => !open)}
+              aria-haspopup="listbox"
+              aria-expanded={regionOpen}
+              className={cn(
+                "flex h-12 min-w-[170px] items-center justify-between gap-3 rounded-xl bg-surface px-3 text-left text-sm transition",
+                regionOpen ? "ring-2 ring-violet/30" : "hover:bg-elevated"
+              )}
+            >
+              <span className="truncate">{REGIONS.find((r) => r.code === region)?.name ?? "United States"}</span>
+              <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", regionOpen && "rotate-180 text-violet")} />
+            </button>
+            {regionOpen && (
+              <div role="listbox" aria-label="Select region" className="absolute left-0 top-[calc(100%+0.5rem)] z-50 max-h-80 w-full overflow-y-auto rounded-2xl border border-line bg-elevated p-1.5 shadow-lift">
+                {REGIONS.map((r) => {
+                  const selected = r.code === region;
+                  return (
+                    <button
+                      key={r.code}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => { setRegion(r.code); setRegionOpen(false); }}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition",
+                        selected ? "bg-violet text-white" : "text-fg hover:bg-violet-soft hover:text-violet"
+                      )}
+                    >
+                      <span>{r.name}</span>
+                      {selected && <span className="text-xs text-white/80">Selected</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <div className="flex h-12 rounded-xl bg-surface p-1 text-sm">
             {[7, 30, 90].map((d) => (
               <button type="button" key={d} onClick={() => setDays(d)} className={cn("relative rounded-lg px-3", days === d ? "text-white" : "text-muted hover:text-fg")}>
