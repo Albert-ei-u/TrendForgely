@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut } from "lucide-react";
+import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { ForgeIcon, LaunchIcon, NewForgeIcon, OrbitIcon, RadarIcon, ScopeIcon, StackIcon } from "@/components/icons";
@@ -147,7 +147,7 @@ function NavItem({ item, active, expanded }: { item: (typeof NAV)[number]; activ
 }
 
 function AccountBlock({ expanded }: { expanded: boolean }) {
-  const { configured, user, credits, signOut } = useAuth();
+  const { configured, user, credits, plan, signOut } = useAuth();
   const pathname = usePathname();
 
   if (!configured || !user) {
@@ -187,7 +187,7 @@ function AccountBlock({ expanded }: { expanded: boolean }) {
         <>
           <span className="min-w-0 flex-1 text-xs leading-tight">
             <span className="block truncate font-medium">{name}</span>
-            <span className="text-muted">{credits ?? 0} export credit{credits === 1 ? "" : "s"}</span>
+            <span className="text-muted">{plan === "free" ? "Free plan" : `${plan[0].toUpperCase()}${plan.slice(1)} plan`} · {credits ?? 0} credit{credits === 1 ? "" : "s"}</span>
           </span>
           <button onClick={signOut} className="mr-1.5 grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-fg/[0.05] hover:text-danger" aria-label="Sign out" title="Sign out">
             <LogOut className="h-4 w-4" />
@@ -201,11 +201,38 @@ function AccountBlock({ expanded }: { expanded: boolean }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { configured, user, loading } = useAuth();
   const [palette, setPalette] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [hover, setHover] = useState(false);
   const expanded = pinned || hover;
+
+  useEffect(() => {
+    if (!loading && configured && !user) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [configured, loading, pathname, router, user]);
+
+  if (loading || (configured && !user)) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-bg px-6">
+        <div className="flex items-center gap-2 text-sm text-muted"><Loader2 className="h-4 w-4 animate-spin text-violet" /> Checking your account…</div>
+      </div>
+    );
+  }
+
+  if (!configured) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-bg px-6">
+        <div className="max-w-sm rounded-2xl border border-line bg-elevated p-6 text-center">
+          <p className="font-display text-xl font-semibold">Sign-in is required</p>
+          <p className="mt-2 text-sm text-muted">Connect Supabase in <code className="rounded bg-surface px-1">.env.local</code> before using the app.</p>
+          <Link href="/login" className="mt-5 inline-flex h-10 items-center rounded-xl bg-violet px-4 text-sm font-medium text-white">Open sign in</Link>
+        </div>
+      </div>
+    );
+  }
 
   useEffect(() => {
     try {

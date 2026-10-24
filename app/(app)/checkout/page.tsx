@@ -19,7 +19,7 @@ import { cn, postJSON } from "@/lib/utils";
 function Checkout() {
   const params = useSearchParams();
   const router = useRouter();
-  const { configured, user, credits, refreshCredits } = useAuth();
+  const { configured, user, credits, refreshCredits, refreshAccount } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
   const [plan, setPlan] = useState("pack");
   const [paying, setPaying] = useState(false);
@@ -39,6 +39,7 @@ function Checkout() {
     if (res.ok) {
       setPaid(true);
       refreshCredits();
+      refreshAccount();
       return true;
     }
     if (!quiet && res.status !== 402) toast.error(data.error || "Couldn't unlock your files.");

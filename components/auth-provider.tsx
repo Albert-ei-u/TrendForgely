@@ -13,7 +13,9 @@ type AuthState = {
   user: User | null;
   loading: boolean;
   credits: number | null;
+  plan: "free" | "pro" | "studio";
   refreshCredits: () => Promise<void>;
+  refreshAccount: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -22,7 +24,9 @@ const AuthContext = createContext<AuthState>({
   user: null,
   loading: false,
   credits: null,
+  plan: "free",
   refreshCredits: async () => {},
+  refreshAccount: async () => {},
   signOut: async () => {},
 });
 
@@ -33,17 +37,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [credits, setCredits] = useState<number | null>(null);
+  const [plan, setPlan] = useState<"free" | "pro" | "studio">("free");
 
   const refreshCredits = useCallback(async () => {
     if (!supabase) return;
-    const { data } = await supabase.from("credits").select("balance").maybeSingle();
+    const { data } = await supabase.from("credits").select("balance").eq("user_id", user?.id ?? "").maybeSingle();
     setCredits(data?.balance ?? 0);
-  }, [supabase]);
+  }, [supabase, user?.id]);
+
+  const refreshAccount = useCallback(async () => {
+    if (!supabase || !user) return;
+    const { data } = await supabase.from("users").select("subscription_tier").eq("id", user.id).maybeSingle();
+    setPlan(data?.subscription_tier ?? "free");
+  }, [supabase, user]);
 
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user);
+      setLoading(false);
+    }).catch(() => {
+      setUser(null);
       setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -59,8 +73,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (user) refreshCredits();
-    else setCredits(null);
-  }, [user, refreshCredits]);
+    else {
+      setCredits(null);
+      setPlan("free");
+    }
+    if (user) refreshAccount();
+  }, [user, refreshCredits, refreshAccount]);
 
   const signOut = useCallback(async () => {
     await supabase?.auth.signOut();
@@ -69,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   return (
-    <AuthContext.Provider value={{ configured: isSupabaseConfigured, user, loading, credits, refreshCredits, signOut }}>
+    <AuthContext.Provider value={{ configured: isSupabaseConfigured, user, loading, credits, plan, refreshCredits, refreshAccount, signOut }}>
       {children}
     </AuthContext.Provider>
   );

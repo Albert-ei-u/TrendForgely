@@ -28,6 +28,7 @@ function Login() {
   const supabase = createClient();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState(params.get("error") ? "That sign-in link expired or was already used. Send a new one." : "");
 
   useEffect(() => {
@@ -50,8 +51,13 @@ function Login() {
 
   const google = async () => {
     if (!supabase) return;
+    setGoogleLoading(true);
+    setMessage("");
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
-    if (error) setMessage(error.message);
+    if (error) {
+      setGoogleLoading(false);
+      setMessage(error.message);
+    }
   };
 
   return (
@@ -90,10 +96,11 @@ function Login() {
                 <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 space-y-4">
                   <button
                     onClick={google}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-elevated text-sm font-medium transition hover:border-fg/30 hover:shadow-lift active:scale-[0.98]"
+                    disabled={googleLoading}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-elevated text-sm font-medium transition hover:border-fg/30 hover:shadow-lift active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
                   >
-                    
-                    <GoogleIcon /> Continue with Google
+                    {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
+                    {googleLoading ? "Connecting to Google…" : "Continue with Google"}
                   </button>
                   <div className="flex items-center gap-3 text-xs text-muted">
                     <span className="h-px flex-1 bg-line" /> or with email <span className="h-px flex-1 bg-line" />
@@ -129,6 +136,9 @@ function Login() {
 
           <p className="mt-8 text-xs text-muted">
             By continuing you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
+          </p>
+          <p className="mt-4 text-center text-sm text-muted">
+            New to TrendForgely? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="font-medium text-violet hover:underline">Create an account</Link>
           </p>
         </div>
       </div>
