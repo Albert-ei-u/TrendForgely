@@ -18,7 +18,6 @@ type Session = {
 };
 
 type Subscription = {
-  
   id: string;
   status: string;
   cancel_at_period_end: boolean;

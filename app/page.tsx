@@ -35,6 +35,7 @@ const PLATFORMS = [
   { icon: MessageSquare, label: "TikTok" },
   { icon: FileText, label: "Blog" },
   { icon: Hash, label: "X" },
+  
 ];
 
 type Headline = { id: string; title: string; category: string };
