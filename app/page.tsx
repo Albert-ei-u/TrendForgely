@@ -107,6 +107,7 @@ const HERO_TRENDS = [
     score: 81,
     spark: [5, 5, 7, 6, 8, 10, 12],
     texts: [
+      
       "Two streaming giants just merged and revealed their new name. What it means for your subscriptions, prices and favorite shows…",
       "Your watchlist is about to change. The new streaming giant explained before you hit play #Streaming #News",
       "A merger is only as strong as its brand. Today's streaming rebrand shows how a name can carry billions in expectations.",
