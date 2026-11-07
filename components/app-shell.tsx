@@ -214,6 +214,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [configured, loading, pathname, router, user]);
 
+  useEffect(() => {
+    try {
+      setPinned(localStorage.getItem("tf-sidebar-pinned") === "1");
+    } catch {}
+  }, []);
+
+  useEffect(() => setMobile(false), [pathname]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => !p);
+        return;
+      }
+      if (e.key === "Escape") setPalette(false);
+      const el = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select, [contenteditable]")) return;
+      const hit = NAV.find((n) => n.key === e.key.toUpperCase());
+      if (hit) router.push(hit.href);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
+
   if (loading || (configured && !user)) {
     return (
       <div className="grid min-h-screen place-items-center bg-bg px-6">
@@ -234,12 +259,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  useEffect(() => {
-    try {
-      setPinned(localStorage.getItem("tf-sidebar-pinned") === "1");
-    } catch {}
-  }, []);
-
   const togglePin = () => {
     setPinned((p) => {
       try {
@@ -250,25 +269,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   // ⌘K palette + single-letter shortcuts (T, S, L, C, E) when not typing.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPalette((p) => !p);
-        return;
-      }
-      if (e.key === "Escape") setPalette(false);
-      const el = e.target as HTMLElement;
-      if (e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select, [contenteditable]")) return;
-      const hit = NAV.find((n) => n.key === e.key.toUpperCase());
-      if (hit) router.push(hit.href);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
-
-  useEffect(() => setMobile(false), [pathname]);
-
   return (
     <div className="flex min-h-screen">
       {/* Desktop rail */}
