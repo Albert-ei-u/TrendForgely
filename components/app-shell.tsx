@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut, Loader2 } from "lucide-react";
+import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut, Loader2, Settings } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { ForgeIcon, LaunchIcon, NewForgeIcon, OrbitIcon, RadarIcon, ScopeIcon, StackIcon } from "@/components/icons";
@@ -175,24 +175,27 @@ function AccountBlock({ expanded }: { expanded: boolean }) {
   const avatar = user.user_metadata?.avatar_url as string | undefined;
   return (
     <div className="group relative mt-2 flex h-12 items-center rounded-xl border border-line">
-      <span className="grid w-11 shrink-0 place-items-center">
-        {avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatar} alt="" className="h-8 w-8 rounded-full object-cover" />
-        ) : (
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-violet text-xs font-semibold text-white">{name[0]?.toUpperCase()}</span>
-        )}
-      </span>
-      {expanded && (
-        <>
+      <Link href="/settings" className="flex min-w-0 flex-1 items-center" title="Account settings">
+        <span className="grid w-11 shrink-0 place-items-center">
+          {avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatar} alt="" className="h-8 w-8 rounded-full object-cover" />
+          ) : (
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-violet text-xs font-semibold text-white">{name[0]?.toUpperCase()}</span>
+          )}
+        </span>
+        {expanded && (
           <span className="min-w-0 flex-1 text-xs leading-tight">
             <span className="block truncate font-medium">{name}</span>
             <span className="text-muted">{plan === "free" ? "Free plan" : `${plan[0].toUpperCase()}${plan.slice(1)} plan`} · {credits ?? 0} credit{credits === 1 ? "" : "s"}</span>
           </span>
-          <button onClick={signOut} className="mr-1.5 grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-fg/[0.05] hover:text-danger" aria-label="Sign out" title="Sign out">
-            <LogOut className="h-4 w-4" />
-          </button>
-        </>
+        )}
+        {!expanded && <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg bg-fg px-2.5 py-1 text-xs text-bg opacity-0 shadow-lift transition group-hover:opacity-100">Account settings</span>}
+      </Link>
+      {expanded && (
+        <button onClick={signOut} className="mr-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-fg/[0.05] hover:text-danger" aria-label="Sign out" title="Sign out">
+          <LogOut className="h-4 w-4" />
+        </button>
       )}
     </div>
   );
