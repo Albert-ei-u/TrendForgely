@@ -53,6 +53,7 @@ function placeholder(title: string, category: string) {
 }
 
 async function fetchImage(title: string) {
+  
   const prompt = `editorial illustration about ${title}, cinematic, warm tones, no text`;
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=640&height=360&nologo=true&seed=${hash(title) % 100000}`;
   for (let attempt = 0; attempt < 2; attempt++) {
