@@ -71,14 +71,14 @@ Google Cloud OAuth configuration:
 
 - Application type: Web application
 - Local JavaScript origin: `http://localhost:3000`
-- Production JavaScript origin: `https://trendforgely.vercel.app`
-- Supabase callback URI: `https://vaukmsfwwfthrqqufurj.supabase.co/auth/v1/callback`
+- Production JavaScript origin: `https://YOUR_PRODUCTION_DOMAIN`
+- Supabase callback URI: `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`
 
 Supabase URL configuration:
 
-- Site URL: `https://trendforgely.vercel.app`
+- Site URL: `https://YOUR_PRODUCTION_DOMAIN`
 - Local redirect URL: `http://localhost:3000/auth/callback`
-- Production redirect URL: `https://trendforgely.vercel.app/auth/callback`
+- Production redirect URL: `https://YOUR_PRODUCTION_DOMAIN/auth/callback`
 
 ### Email magic-link flow
 
@@ -253,7 +253,7 @@ These services require their own environment variables from `.env.example`.
 - [ ] Confirm both database migrations exist in the production Supabase project.
 - [ ] Confirm the `on_auth_user_created` trigger exists.
 - [ ] Test Google signup on localhost.
-- [ ] Test Google signup on `https://trendforgely.vercel.app`.
+- [ ] Test Google signup on the production domain.
 - [ ] Test email magic-link delivery through Brevo.
 - [ ] Confirm the new user appears as Free in `/settings`.
 - [ ] Test a paid checkout in Stripe test mode.
