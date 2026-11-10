@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { getGlobalTrends, getHitVideos, getLocalTrends, searchTrends } from "@/lib/trends/fetch";
 import { REGIONS } from "@/lib/trends/regions";
+import { LIMITS, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 // GET /api/trends?region=US&q=optional
 export async function GET(req: Request) {
+  const limited = rateLimit(req, LIMITS.publicTrends);
+  if (limited) return limited;
+
   const url = new URL(req.url);
   // Default region: user's pick, else hosting geo header (Vercel), else US.
   const code = (url.searchParams.get("region") || req.headers.get("x-vercel-ip-country") || "US").toUpperCase();

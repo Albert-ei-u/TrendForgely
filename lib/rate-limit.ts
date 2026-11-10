@@ -13,6 +13,8 @@ export const LIMITS = {
   image: { name: "image", max: 30, windowMs: 60 * 60 * 1000 },
   insights: { name: "insights", max: 60, windowMs: 60 * 60 * 1000 },
   checkout: { name: "checkout", max: 10, windowMs: 60 * 60 * 1000 },
+  publicTrends: { name: "public-trends", max: 60, windowMs: 60 * 1000 },
+  trendImage: { name: "trend-image", max: 30, windowMs: 60 * 1000 },
 } satisfies Record<string, Limit>;
 
 function clientIp(req: Request) {

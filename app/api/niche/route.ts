@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { analyzeNicheData, type NicheData } from "@/lib/trends/niche";
 import { generateJSON } from "@/lib/ai/text";
 import { rateLimit } from "@/lib/rate-limit";
+import { getAuthContext } from "@/lib/supabase/auth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -60,6 +61,9 @@ async function strategy(data: NicheData): Promise<StrategyReport | null> {
 
 // GET /api/niche?q=home%20workouts&region=US&days=30
 export async function GET(req: Request) {
+  const { user } = await getAuthContext();
+  if (!user) return NextResponse.json({ error: "Please sign in to analyze a niche." }, { status: 401 });
+
   const limited = rateLimit(req, { name: "niche", max: 15, windowMs: 60 * 60 * 1000 });
   if (limited) return limited;
 

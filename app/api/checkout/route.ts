@@ -11,6 +11,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   const limited = rateLimit(req, LIMITS.checkout);
   if (limited) return limited;
+  if (!isSupabaseConfigured) return NextResponse.json({ error: "Accounts are not configured." }, { status: 503 });
 
   try {
     const { planId, projectId, topic } = await req.json();
@@ -20,15 +21,13 @@ export async function POST(req: Request) {
     // With accounts on, payments are tied to the signed-in user so the webhook can grant credits.
     let userId = "";
     let email = "";
-    if (isSupabaseConfigured) {
-      const supabase = await createClient();
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) return NextResponse.json({ error: "Please sign in to export." }, { status: 401 });
-      userId = data.user.id;
-      email = data.user.email ?? "";
-    }
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return NextResponse.json({ error: "Please sign in to export." }, { status: 401 });
+    userId = data.user.id;
+    email = data.user.email ?? "";
 
-    const origin = req.headers.get("origin") || new URL(req.url).origin;
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || req.headers.get("origin") || new URL(req.url).origin;
     const body = new URLSearchParams({
       mode: plan.interval ? "subscription" : "payment",
       success_url: `${origin}/checkout?session_id={CHECKOUT_SESSION_ID}`,
@@ -60,9 +59,18 @@ export async function POST(req: Request) {
 // Verify a finished session (called when Stripe redirects back).
 export async function GET(req: Request) {
   try {
+    if (!isSupabaseConfigured) return NextResponse.json({ error: "Accounts are not configured." }, { status: 503 });
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return NextResponse.json({ error: "Please sign in to view this checkout." }, { status: 401 });
+    const currentUserId = auth.user.id;
+
     const id = new URL(req.url).searchParams.get("session_id");
     if (!id) return NextResponse.json({ error: "session_id is required" }, { status: 400 });
     const s = await stripe(`/checkout/sessions/${encodeURIComponent(id)}`);
+    if (currentUserId && s.metadata?.userId !== currentUserId) {
+      return NextResponse.json({ error: "Checkout session does not belong to this account." }, { status: 403 });
+    }
     const paid = s.payment_status === "paid" || s.payment_status === "no_payment_required";
     return NextResponse.json({ paid, planId: s.metadata?.planId, projectId: s.metadata?.projectId, email: s.customer_details?.email });
   } catch (e) {

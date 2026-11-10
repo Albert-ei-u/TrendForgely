@@ -1,6 +1,8 @@
 // Free trend card images. Pollinations' free tier rejects parallel requests,
 // so we fetch one at a time, cache results, and fall back to a branded SVG.
 
+import { LIMITS, rateLimit } from "@/lib/rate-limit";
+
 export const runtime = "nodejs";
 
 const cache = new Map<string, { bytes: ArrayBuffer; type: string }>();
@@ -67,6 +69,9 @@ async function fetchImage(title: string) {
 }
 
 export async function GET(req: Request) {
+  const limited = rateLimit(req, LIMITS.trendImage);
+  if (limited) return limited;
+
   const url = new URL(req.url);
   const title = (url.searchParams.get("title") || "").slice(0, 200);
   const category = url.searchParams.get("category") || "";
