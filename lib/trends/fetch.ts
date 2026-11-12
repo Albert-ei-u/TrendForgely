@@ -96,6 +96,37 @@ async function googleNews(url: string, category: string, limit: number): Promise
   });
 }
 
+/**
+ * Rwanda-focused coverage. The publisher homepages are not RSS endpoints, so
+ * Google News RSS is used as the transport and restricted to each publisher's
+ * domain. This keeps the source link attached to the original article while
+ * still working when a publisher changes its site layout.
+ */
+async function rwandaNews(limit = 8): Promise<Trend[]> {
+  const queries = [
+    "site:newtimes.co.rw",
+    "site:rwandatoday.africa",
+    "Rwanda Kigali",
+  ];
+  const perQuery = Math.max(2, Math.ceil(limit / queries.length));
+  const items = (
+    await Promise.all(
+      queries.map((q) =>
+        googleNews(
+          `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:2d`)}&${gnParams("RW")}`,
+          "Rwanda",
+          perQuery
+        ).catch(() => [])
+      )
+    )
+  ).flat();
+
+  // A story can match both a publisher query and the general Rwanda query.
+  const unique = new Map<string, Trend>();
+  for (const item of items) unique.set(item.url || item.id, { ...item, kind: "news" });
+  return [...unique.values()].slice(0, limit);
+}
+
 async function reddit(limit: number): Promise<Trend[]> {
   try {
     const res = await fetch(`https://www.reddit.com/r/popular/hot.json?limit=${limit}`, {
@@ -171,11 +202,13 @@ export async function getGlobalTrends(country = "US"): Promise<Trend[]> {
     const [searches, social] = await Promise.all([googleTrends(country, 12), reddit(6)]);
     const withImages = searches.map((t) => ({ ...t, imageUrl: t.imageUrl || trendImage(t.title, "Search") }));
 
+    const rwanda = country === "RW" ? await rwandaNews(8) : [];
+
     // Real search momentum first (biggest volume), then news for breadth.
     // Countries Google Trends doesn't cover (e.g. Rwanda) get news only.
     const all = withImages.length
-      ? [...withImages.sort((a, b) => (b.searches ?? 0) - (a.searches ?? 0)).slice(0, 10), ...news.slice(0, 6)]
-      : [...news, ...social.slice(0, 2).map((t) => ({ ...t, kind: "social" as const }))];
+      ? [...withImages.sort((a, b) => (b.searches ?? 0) - (a.searches ?? 0)).slice(0, 10), ...rwanda, ...news.slice(0, 6)]
+      : [...rwanda, ...news, ...social.slice(0, 2).map((t) => ({ ...t, kind: "social" as const }))];
     return addSummaries(all.slice(0, 16));
   });
 }
@@ -188,6 +221,9 @@ export async function getHitVideos(country = "US"): Promise<Trend[]> {
 
 export async function getLocalTrends(place: string, country = "US"): Promise<Trend[]> {
   return cached(`local:${place}:${country}`, async () => {
+    if (country === "RW") {
+      return addSummaries(await rwandaNews(10));
+    }
     const items = await googleNews(
       `https://news.google.com/rss/search?q=${encodeURIComponent(place)}+when:1d&${gnParams(country)}`,
       "Local News",
