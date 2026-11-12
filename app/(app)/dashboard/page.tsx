@@ -339,7 +339,7 @@ function Dashboard() {
           </form>
           {(() => {
             const selectedCode = region || data?.region?.code || "US";
-            const selectedRegion = REGIONS.find((r) => r.code === selectedCode) ?? REGIONS[0];
+            const selectedRegion = REGIONS.find((r) => r.code === selectedCode) ?? REGIONS.find((r) => r.code === "US")!;
             return (
               <div ref={regionMenuRef} className="relative">
                 <button

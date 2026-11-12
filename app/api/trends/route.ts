@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   // Default region: user's pick, else hosting geo header (Vercel), else US.
   const code = (url.searchParams.get("region") || req.headers.get("x-vercel-ip-country") || "US").toUpperCase();
-  const region = REGIONS.find((r) => r.code === code) ?? REGIONS[0];
+  const region = REGIONS.find((r) => r.code === code) ?? REGIONS.find((r) => r.code === "US")!;
   const q = url.searchParams.get("q");
 
   try {
