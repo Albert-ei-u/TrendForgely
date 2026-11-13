@@ -37,13 +37,25 @@ const GN_TOPICS: Record<string, string> = {
 
 const TTL = 60 * 60 * 1000;
 const cache = new Map<string, { at: number; data: Trend[] }>();
+const pending = new Map<string, Promise<Trend[]>>();
 
 async function cached(key: string, fn: () => Promise<Trend[]>) {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.data;
-  const data = await fn();
-  if (data.length) cache.set(key, { at: Date.now(), data });
-  return data;
+
+  // Deduplicate simultaneous requests for the same cold key. This prevents a
+  // burst of visitors from issuing the same upstream API calls at once.
+  const waiting = pending.get(key);
+  if (waiting) return waiting;
+
+  const request = fn()
+    .then((data) => {
+      if (data.length) cache.set(key, { at: Date.now(), data });
+      return data;
+    })
+    .finally(() => pending.delete(key));
+  pending.set(key, request);
+  return request;
 }
 
 function decode(s: string) {

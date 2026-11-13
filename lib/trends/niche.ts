@@ -67,13 +67,22 @@ async function yt<T>(path: string, params: Record<string, string>): Promise<T> {
 }
 
 const cache = new Map<string, { at: number; data: NicheData }>();
+const pending = new Map<string, Promise<NicheData>>();
 const TTL = 6 * 60 * 60 * 1000;
 
 export async function analyzeNicheData(query: string, region = "US", days = 30): Promise<NicheData> {
   const ck = `${query.toLowerCase()}|${region}|${days}`;
   const hit = cache.get(ck);
   if (hit && Date.now() - hit.at < TTL) return hit.data;
+  const waiting = pending.get(ck);
+  if (waiting) return waiting;
 
+  const request = loadNicheData(query, region, days, ck);
+  pending.set(ck, request);
+  return request.finally(() => pending.delete(ck));
+}
+
+async function loadNicheData(query: string, region: string, days: number, ck: string): Promise<NicheData> {
   const after = new Date(Date.now() - days * 864e5).toISOString();
   const search = await yt<{ items: { id: { videoId: string } }[] }>("search", {
     part: "id",
@@ -88,6 +97,7 @@ export async function analyzeNicheData(query: string, region = "US", days = 30):
   const ids = search.items.map((i) => i.id.videoId).filter(Boolean);
   if (!ids.length) {
     const empty: NicheData = { query, region, days, videos: [], stats: computeStats([]), comments: [] };
+    cache.set(ck, { at: Date.now(), data: empty });
     return empty;
   }
 

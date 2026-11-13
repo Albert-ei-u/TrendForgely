@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Produces a self-contained server bundle for the production Docker image.
+  output: "standalone",
   async headers() {
     return [
       {
