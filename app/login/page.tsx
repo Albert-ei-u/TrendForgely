@@ -63,6 +63,8 @@ function Login() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Left: form */}
+
+      
       <div className="flex flex-col px-6 py-6 sm:px-12">
         <div className="flex items-center justify-between">
           <Logo />
