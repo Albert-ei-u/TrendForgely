@@ -56,12 +56,12 @@ export default async function AdminPage() {
       </section>
 
       {isSuperAdmin && <section className="mt-6 overflow-hidden rounded-2xl border border-line bg-elevated">
-        <div className="border-b border-line p-5"><h2 className="font-medium">Recent application activity</h2><p className="mt-1 text-sm text-muted">AI generation, exports, insights, and billing events recorded by the server.</p></div>
+        <div className="border-b border-line p-5"><h2 className="font-medium">Recent application activity</h2><p className="mt-1 text-sm text-muted">Sign-in attempts and failures, AI generation, exports, insights, and billing events.</p></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-xs text-muted"><tr><th className="px-5 py-3 font-medium">Time</th><th className="px-5 py-3 font-medium">Actor</th><th className="px-5 py-3 font-medium">Operation</th><th className="px-5 py-3 font-medium">Entity</th></tr></thead>
             <tbody className="divide-y divide-line">
-              {activity.map((event) => <tr key={event.id}><td className="whitespace-nowrap px-5 py-3 text-muted">{new Date(event.created_at).toLocaleString()}</td><td className="px-5 py-3">{event.actor_id ? emails.get(event.actor_id) ?? "Account" : "System"}</td><td className="px-5 py-3"><span className="rounded-full bg-violet-soft px-2 py-1 text-xs text-violet">{event.action}</span></td><td className="px-5 py-3 text-muted">{event.entity_type ?? "—"}{event.entity_id ? ` · ${event.entity_id.slice(0, 8)}` : ""}</td></tr>)}
+              {activity.map((event) => <tr key={event.id}><td className="whitespace-nowrap px-5 py-3 text-muted">{new Date(event.created_at).toLocaleString()}</td><td className="px-5 py-3">{event.actor_id ? emails.get(event.actor_id) ?? "Account" : ((event.metadata as { email?: string } | null)?.email ?? "Visitor")}</td><td className="px-5 py-3"><span className={`rounded-full px-2 py-1 text-xs ${event.action.endsWith("_failed") ? "bg-danger/10 text-danger" : "bg-violet-soft text-violet"}`}>{event.action}</span>{(event.metadata as { error?: string; reason?: string } | null)?.error || (event.metadata as { reason?: string } | null)?.reason ? <span className="ml-2 text-xs text-muted">{(event.metadata as { error?: string; reason?: string }).error ?? (event.metadata as { reason?: string }).reason}</span> : null}</td><td className="px-5 py-3 text-muted">{event.entity_type ?? "—"}{event.entity_id ? ` · ${event.entity_id.slice(0, 8)}` : ""}</td></tr>)}
               {!activity.length && <tr><td colSpan={4} className="px-5 py-8 text-center text-sm text-muted">No activity has been recorded yet. New operations will appear here.</td></tr>}
             </tbody>
           </table>

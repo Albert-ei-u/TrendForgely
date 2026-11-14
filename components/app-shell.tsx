@@ -1,10 +1,11 @@
 "use client";
 
+import { BrandLoader } from "@/components/brand-loader";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut, Loader2, Settings, ShieldCheck } from "lucide-react";
+import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { ForgeIcon, LaunchIcon, NewForgeIcon, OrbitIcon, RadarIcon, ScopeIcon, StackIcon } from "@/components/icons";
@@ -246,9 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading || (configured && !user)) {
     return (
-      <div className="grid min-h-screen place-items-center bg-bg px-6">
-        <div className="flex items-center gap-2 text-sm text-muted"><Loader2 className="h-4 w-4 animate-spin text-violet" /> Checking your account…</div>
-      </div>
+      <BrandLoader label="Checking your account" />
     );
   }
 

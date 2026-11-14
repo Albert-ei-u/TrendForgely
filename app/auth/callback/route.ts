@@ -12,12 +12,18 @@ export async function GET(req: Request) {
   if (code) {//receivable code from supabase auth callback
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+    if (error) {
+      await recordAuditEvent({ action: "auth.sign_in_failed", entityType: "auth", metadata: { reason: error.message.slice(0, 200) } }).catch(() => {});
+    } else {
       const { data } = await supabase.auth.getUser();
       await recordAuditEvent({ actorId: data.user?.id, action: "auth.signed_in", entityType: "user", entityId: data.user?.id }).catch(() => {});
       return NextResponse.redirect(new URL(safeNext, url.origin));
     }
   }
 
+  if (!code) {
+    const reason = url.searchParams.get("error_description") || url.searchParams.get("error") || "missing code";
+    await recordAuditEvent({ action: "auth.sign_in_failed", entityType: "auth", metadata: { reason: reason.slice(0, 200) } }).catch(() => {});
+  }
   return NextResponse.redirect(new URL("/login?error=link", url.origin));
 }

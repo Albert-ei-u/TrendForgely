@@ -43,6 +43,12 @@ function Login() {
     setState("sending");
     setMessage("");
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
+    fetch("/api/auth/attempt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, source: "login", ok: !error, error: error?.message }),
+      keepalive: true,
+    }).catch(() => {});
     if (error) {
       setState("error");
       setMessage(error.message);
