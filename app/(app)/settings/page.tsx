@@ -7,7 +7,7 @@ import { useAuth } from "@/components/auth-provider";
 const labelForPlan = (plan: string) => plan === "free" ? "Free" : `${plan[0].toUpperCase()}${plan.slice(1)}`;
 
 export default function SettingsPage() {
-  const { user, plan, credits, signOut } = useAuth();
+  const { user, plan, credits, role, signOut } = useAuth();
   const name = (user?.user_metadata?.full_name as string | undefined) || user?.email || "Your account";
   const avatar = user?.user_metadata?.avatar_url as string | undefined;
 
@@ -33,7 +33,7 @@ export default function SettingsPage() {
             ) : (
               <span className="grid h-12 w-12 place-items-center rounded-full bg-violet text-lg font-semibold text-white">{name[0]?.toUpperCase()}</span>
             )}
-            <div className="min-w-0"><p className="truncate font-medium">{name}</p><p className="mt-0.5 flex items-center gap-1 text-sm text-muted"><Mail className="h-3.5 w-3.5" /> {user?.email}</p></div>
+            <div className="min-w-0"><p className="truncate font-medium">{name}</p><p className="mt-0.5 flex items-center gap-1 text-sm text-muted"><Mail className="h-3.5 w-3.5" /> {user?.email}</p><span className="mt-1 inline-flex rounded-full bg-violet-soft px-2 py-0.5 text-[10px] font-medium text-violet">{role === "admin" ? "Administrator" : "User"}</span></div>
           </div>
         </section>
 

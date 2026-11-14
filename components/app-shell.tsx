@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut, Loader2, Settings } from "lucide-react";
+import { Search, Menu, X, Info, House, CornerDownLeft, Pin, PinOff, Command, LogIn, LogOut, Loader2, Settings, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { ForgeIcon, LaunchIcon, NewForgeIcon, OrbitIcon, RadarIcon, ScopeIcon, StackIcon } from "@/components/icons";
@@ -20,6 +20,8 @@ export const NAV: { href: string; label: string; hint: string; key: string; icon
   { href: "/community", label: "Community", hint: "Formats", key: "C", icon: OrbitIcon },
   { href: "/checkout", label: "Export", hint: "Download files", key: "E", icon: LaunchIcon },
 ];
+
+const ADMIN_NAV = { href: "/admin", label: "Admin", hint: "Manage TrendForgely", key: "A", icon: ShieldCheck as NavIcon };
 
 function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
@@ -204,7 +206,7 @@ function AccountBlock({ expanded }: { expanded: boolean }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { configured, user, loading } = useAuth();
+  const { configured, user, loading, role } = useAuth();
   const [palette, setPalette] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -235,12 +237,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (e.key === "Escape") setPalette(false);
       const el = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select, [contenteditable]")) return;
-      const hit = NAV.find((n) => n.key === e.key.toUpperCase());
+      const hit = [...NAV, ...(role === "admin" ? [ADMIN_NAV] : [])].find((n) => n.key === e.key.toUpperCase());
       if (hit) router.push(hit.href);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [role, router]);
 
   if (loading || (configured && !user)) {
     return (
@@ -331,6 +333,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {NAV.map((n) => (
             <NavItem key={n.href} item={n} active={pathname.startsWith(n.href)} expanded={expanded} />
           ))}
+          {role === "admin" && <NavItem item={ADMIN_NAV} active={pathname.startsWith("/admin")} expanded={expanded} />}
         </nav>
 
         {/* Live status */}
@@ -362,7 +365,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <nav className="fixed inset-x-3 bottom-3 z-50 flex justify-around rounded-2xl border border-line bg-elevated/95 p-1.5 shadow-lift backdrop-blur lg:hidden">
-        {NAV.map((n) => {
+        {[...NAV, ...(role === "admin" ? [ADMIN_NAV] : [])].map((n) => {
           const active = pathname.startsWith(n.href);
           return (
             <Link key={n.href} href={n.href} className={cn("relative flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[10px]", active ? "text-white" : "text-muted")}>
