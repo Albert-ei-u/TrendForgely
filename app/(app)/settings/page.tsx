@@ -33,7 +33,7 @@ export default function SettingsPage() {
             ) : (
               <span className="grid h-12 w-12 place-items-center rounded-full bg-violet text-lg font-semibold text-white">{name[0]?.toUpperCase()}</span>
             )}
-            <div className="min-w-0"><p className="truncate font-medium">{name}</p><p className="mt-0.5 flex items-center gap-1 text-sm text-muted"><Mail className="h-3.5 w-3.5" /> {user?.email}</p><span className="mt-1 inline-flex rounded-full bg-violet-soft px-2 py-0.5 text-[10px] font-medium text-violet">{role === "admin" ? "Administrator" : "User"}</span></div>
+            <div className="min-w-0"><p className="truncate font-medium">{name}</p><p className="mt-0.5 flex items-center gap-1 text-sm text-muted"><Mail className="h-3.5 w-3.5" /> {user?.email}</p><span className="mt-1 inline-flex rounded-full bg-violet-soft px-2 py-0.5 text-[10px] font-medium text-violet">{role === "super_admin" ? "Super administrator" : role === "admin" ? "Administrator" : "User"}</span></div>
           </div>
         </section>
 

@@ -16,7 +16,7 @@ type Tbl<Row, Req extends keyof Row> = {
 }
 
 export type Platform = "youtube" | "tiktok" | "instagram" | "twitter" | "blog" | "podcast" | "linkedin" | "facebook"
-export type AppRole = "user" | "admin"
+export type AppRole = "user" | "admin" | "super_admin"
 
 export type ProjectRow = {
   id: string

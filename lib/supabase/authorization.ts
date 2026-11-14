@@ -22,3 +22,15 @@ export async function requireAdmin() {
   }
   return { response: null, user: auth.user };
 }
+
+export async function requireSuperAdmin() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { response: NextResponse.json({ error: "Please sign in." }, { status: 401 }), user: null };
+
+  const role = await getAppRole(auth.user.id);
+  if (role !== "super_admin") {
+    return { response: NextResponse.json({ error: "Super admin access required." }, { status: 403 }), user: null };
+  }
+  return { response: null, user: auth.user };
+}
