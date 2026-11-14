@@ -9,7 +9,7 @@ export default async function AdminPage() {
   if (!auth.user) redirect("/login?next=/admin");
 
   const role = await getAppRole(auth.user.id);
-  if (role !== "admin") redirect("/dashboard");
+  if (role === "user") redirect("/dashboard");
 
   const { data: users } = await supabase
     .from("users")

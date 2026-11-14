@@ -237,7 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (e.key === "Escape") setPalette(false);
       const el = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select, [contenteditable]")) return;
-      const hit = [...NAV, ...(role === "admin" ? [ADMIN_NAV] : [])].find((n) => n.key === e.key.toUpperCase());
+      const hit = [...NAV, ...(role !== "user" ? [ADMIN_NAV] : [])].find((n) => n.key === e.key.toUpperCase());
       if (hit) router.push(hit.href);
     };
     window.addEventListener("keydown", onKey);
@@ -333,7 +333,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {NAV.map((n) => (
             <NavItem key={n.href} item={n} active={pathname.startsWith(n.href)} expanded={expanded} />
           ))}
-          {role === "admin" && <NavItem item={ADMIN_NAV} active={pathname.startsWith("/admin")} expanded={expanded} />}
+          {role !== "user" && <NavItem item={ADMIN_NAV} active={pathname.startsWith("/admin")} expanded={expanded} />}
         </nav>
 
         {/* Live status */}
@@ -365,7 +365,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <nav className="fixed inset-x-3 bottom-3 z-50 flex justify-around rounded-2xl border border-line bg-elevated/95 p-1.5 shadow-lift backdrop-blur lg:hidden">
-        {[...NAV, ...(role === "admin" ? [ADMIN_NAV] : [])].map((n) => {
+        {[...NAV, ...(role !== "user" ? [ADMIN_NAV] : [])].map((n) => {
           const active = pathname.startsWith(n.href);
           return (
             <Link key={n.href} href={n.href} className={cn("relative flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[10px]", active ? "text-white" : "text-muted")}>
