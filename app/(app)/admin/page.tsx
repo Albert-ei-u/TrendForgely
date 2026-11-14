@@ -11,11 +11,14 @@ export default async function AdminPage() {
 
   const role = await getAppRole(auth.user.id);
   if (role === "user") redirect("/dashboard");
+  const isSuperAdmin = role === "super_admin";
 
   const [{ data: users }, { data: events }, { count: activityCount }, { count: purchaseCount }] = await Promise.all([
     supabase.from("users").select("id, email, role, subscription_tier, created_at").order("created_at", { ascending: false }).limit(50),
-    supabase.from("audit_logs").select("id, actor_id, action, entity_type, entity_id, metadata, created_at").order("created_at", { ascending: false }).limit(100),
-    supabase.from("audit_logs").select("id", { count: "exact", head: true }),
+    isSuperAdmin
+      ? supabase.from("audit_logs").select("id, actor_id, action, entity_type, entity_id, metadata, created_at").order("created_at", { ascending: false }).limit(100)
+      : Promise.resolve({ data: null }),
+    isSuperAdmin ? supabase.from("audit_logs").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null }),
     supabase.from("purchases").select("id", { count: "exact", head: true }),
   ]);
 
@@ -30,13 +33,13 @@ export default async function AdminPage() {
       <div className="mb-8">
         <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-violet"><ShieldCheck className="h-3.5 w-3.5" /> Administration</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight">Admin dashboard</h1>
-        <p className="mt-1 text-sm text-muted">Manage accounts and monitor the TrendForgely workspace. <AdminLiveRefresh /></p>
+        <p className="mt-1 text-sm text-muted">Manage accounts and monitor the TrendForgely workspace. {isSuperAdmin && <AdminLiveRefresh />}</p>
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Profiles</p><p className="mt-2 font-display text-3xl font-semibold">{rows.length}</p><p className="text-sm text-muted">Showing up to 50 accounts</p></section>
         <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Administrators</p><p className="mt-2 font-display text-3xl font-semibold">{admins + superAdmins}</p><p className="text-sm text-muted">{superAdmins} super admin</p></section>
-        <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Tracked operations</p><p className="mt-2 font-display text-3xl font-semibold">{activityCount ?? 0}</p><p className="text-sm text-muted">Audit events recorded</p></section>
+        {isSuperAdmin && <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Tracked operations</p><p className="mt-2 font-display text-3xl font-semibold">{activityCount ?? 0}</p><p className="text-sm text-muted">Audit events recorded</p></section>}
         <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Purchases</p><p className="mt-2 font-display text-3xl font-semibold">{purchaseCount ?? 0}</p><p className="text-sm text-muted">Completed checkouts</p></section>
       </div>
 
@@ -52,7 +55,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <section className="mt-6 overflow-hidden rounded-2xl border border-line bg-elevated">
+      {isSuperAdmin && <section className="mt-6 overflow-hidden rounded-2xl border border-line bg-elevated">
         <div className="border-b border-line p-5"><h2 className="font-medium">Recent application activity</h2><p className="mt-1 text-sm text-muted">AI generation, exports, insights, and billing events recorded by the server.</p></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -63,7 +66,7 @@ export default async function AdminPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
