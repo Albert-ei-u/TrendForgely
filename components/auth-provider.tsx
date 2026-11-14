@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { migrateLocalProjects } from "@/lib/library";
+import type { AppRole } from "@/types/database";
 
 type AuthState = {
   /** false until Supabase keys are set — the app then runs in "local only" mode. */
@@ -14,6 +15,7 @@ type AuthState = {
   loading: boolean;
   credits: number | null;
   plan: "free" | "pro" | "studio";
+  role: AppRole;
   refreshCredits: () => Promise<void>;
   refreshAccount: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -25,6 +27,7 @@ const AuthContext = createContext<AuthState>({
   loading: false,
   credits: null,
   plan: "free",
+  role: "user",
   refreshCredits: async () => {},
   refreshAccount: async () => {},
   signOut: async () => {},
@@ -38,6 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [credits, setCredits] = useState<number | null>(null);
   const [plan, setPlan] = useState<"free" | "pro" | "studio">("free");
+  const [role, setRole] = useState<AppRole>("user");
 
   const refreshCredits = useCallback(async () => {
     if (!supabase) return;
@@ -47,8 +51,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshAccount = useCallback(async () => {
     if (!supabase || !user) return;
-    const { data } = await supabase.from("users").select("subscription_tier").eq("id", user.id).maybeSingle();
+    const { data } = await supabase.from("users").select("subscription_tier, role").eq("id", user.id).maybeSingle();
     setPlan(data?.subscription_tier ?? "free");
+    setRole(data?.role ?? "user");
   }, [supabase, user]);
 
   useEffect(() => {
@@ -76,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     else {
       setCredits(null);
       setPlan("free");
+      setRole("user");
     }
     if (user) refreshAccount();
   }, [user, refreshCredits, refreshAccount]);
@@ -87,7 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   return (
-    <AuthContext.Provider value={{ configured: isSupabaseConfigured, user, loading, credits, plan, refreshCredits, refreshAccount, signOut }}>
+    <AuthContext.Provider value={{ configured: isSupabaseConfigured, user, loading, credits, plan, role, refreshCredits, refreshAccount, signOut }}>
       {children}
     </AuthContext.Provider>
   );

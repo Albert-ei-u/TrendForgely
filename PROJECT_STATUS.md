@@ -267,3 +267,4 @@ These services require their own environment variables from `.env.example`.
 - [ ] Keep public trend responses CDN-cacheable while keeping user-specific AI generations private.
 - [ ] Add model routing by task: text, image, video, voice, transcription, and safety checks.
 - [ ] Pin production AI model IDs instead of relying on a random free-model router for consistent output quality.
+- [ ] Build the admin dashboard and admin-only management routes on top of the new `user`/`admin` role system.

@@ -16,6 +16,7 @@ type Tbl<Row, Req extends keyof Row> = {
 }
 
 export type Platform = "youtube" | "tiktok" | "instagram" | "twitter" | "blog" | "podcast" | "linkedin" | "facebook"
+export type AppRole = "user" | "admin"
 
 export type ProjectRow = {
   id: string
@@ -86,6 +87,7 @@ export type Database = {
           bio: string | null
           subscription_tier: "free" | "pro" | "studio"
           region: string | null
+          role: AppRole
           stripe_customer_id: string | null
           is_verified: boolean
           created_at: string
@@ -103,6 +105,7 @@ export type Database = {
           is_verified?: boolean
           created_at?: string
           updated_at?: string
+          role?: AppRole
         }
         Update: {
           id?: string
@@ -116,6 +119,7 @@ export type Database = {
           is_verified?: boolean
           created_at?: string
           updated_at?: string
+          role?: AppRole
         }
         Relationships: [
           {
