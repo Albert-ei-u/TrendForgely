@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { site } from "@/lib/site";
 import { AuthProvider } from "@/components/auth-provider";
 import "./globals.css";
@@ -37,6 +39,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen">
         <AuthProvider>{children}</AuthProvider>
         <Toaster theme="light" position="bottom-right" toastOptions={{ className: "!bg-elevated !border-line !text-fg" }} />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

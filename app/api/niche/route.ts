@@ -81,7 +81,7 @@ export async function GET(req: Request) {
   try {
     const data = await analyzeNicheData(q, region, days);
     const report = await strategy(data).catch(() => null);
-    void recordAuditEvent({ actorId: user.id, action: "niche.analyzed", entityType: "niche", metadata: { region, days, queryLength: q.length } });
+    await recordAuditEvent({ actorId: user.id, action: "niche.analyzed", entityType: "niche", metadata: { region, days, queryLength: q.length } }).catch(() => {});
     return NextResponse.json({ ...data, report, aiEnabled: Boolean(process.env.OPENROUTER_API_KEY) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

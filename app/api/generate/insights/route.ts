@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     if (typeof topic !== "string" || !topic.trim() || topic.length > 500) return NextResponse.json({ error: "topic is required" }, { status: 400 });
 
     const data = await generateJSON<Insights>(viralScorePrompt(topic), { maxTokens: 200, temperature: 0.4 });
-    void recordAuditEvent({ actorId: user.id, action: "insights.generated", entityType: "topic", metadata: { topicLength: topic.trim().length } });
+    await recordAuditEvent({ actorId: user.id, action: "insights.generated", entityType: "topic", metadata: { topicLength: topic.trim().length } }).catch(() => {});
     return NextResponse.json({
       score: Math.max(0, Math.min(100, Number(data.score) || 70)),
       bestUploadTime: data.bestUploadTime || "3 PM - 6 PM",

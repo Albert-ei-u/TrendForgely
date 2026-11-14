@@ -45,12 +45,12 @@ export async function POST(req: Request) {
     const img = await generateImage(visual!, { ...size, style: style as ImageStyle, seed });
     const base64 = Buffer.from(img.bytes).toString("base64");
 
-    void recordAuditEvent({
+    await recordAuditEvent({
       actorId: user.id,
       action: "asset.image_generated",
       entityType: "asset",
       metadata: { provider: img.provider, style: style || null, aspect: aspect || "1:1" },
-    });
+    }).catch(() => {});
     return NextResponse.json({
       image: `data:${img.contentType};base64,${base64}`,
       prompt: visual,

@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     }
 
     const session = await stripe("/checkout/sessions", { method: "POST", body });
-    void recordAuditEvent({ actorId: userId, action: "billing.checkout_started", entityType: "checkout", entityId: session.id, metadata: { planId: plan.id } });
+    await recordAuditEvent({ actorId: userId, action: "billing.checkout_started", entityType: "checkout", entityId: session.id, metadata: { planId: plan.id } }).catch(() => {});
     return NextResponse.json({ url: session.url });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

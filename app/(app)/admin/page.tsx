@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getAppRole } from "@/lib/supabase/authorization";
+import { AdminLiveRefresh } from "./live-refresh";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -29,7 +30,7 @@ export default async function AdminPage() {
       <div className="mb-8">
         <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-violet"><ShieldCheck className="h-3.5 w-3.5" /> Administration</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight">Admin dashboard</h1>
-        <p className="mt-1 text-sm text-muted">Manage accounts and monitor the TrendForgely workspace.</p>
+        <p className="mt-1 text-sm text-muted">Manage accounts and monitor the TrendForgely workspace. <AdminLiveRefresh /></p>
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

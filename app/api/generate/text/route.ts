@@ -39,12 +39,12 @@ export async function POST(req: Request) {
       })
     );
 
-    void recordAuditEvent({
+    await recordAuditEvent({
       actorId: user.id,
       action: "content.generated",
       entityType: "content",
       metadata: { platforms: valid, topicLength: topic.trim().length },
-    });
+    }).catch(() => {});
     return NextResponse.json({ results });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

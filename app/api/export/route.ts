@@ -25,6 +25,6 @@ export async function POST(req: Request) {
   if (!data) return NextResponse.json({ error: "No export credits left." }, { status: 402 });
 
   const { data: credits } = await supabase.from("credits").select("balance").maybeSingle();
-  void recordAuditEvent({ actorId: auth.user.id, action: "project.exported", entityType: "project", entityId: String(projectId) });
+  await recordAuditEvent({ actorId: auth.user.id, action: "project.exported", entityType: "project", entityId: String(projectId) }).catch(() => {});
   return NextResponse.json({ ok: true, credits: credits?.balance ?? 0 });
 }
