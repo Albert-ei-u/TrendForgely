@@ -72,6 +72,15 @@ export type NewsletterRow = {
   unsubscribed_at: string | null
   created_at: string
 }
+export type AuditLogRow = {
+  id: number
+  actor_id: string | null
+  action: string
+  entity_type: string | null
+  entity_id: string | null
+  metadata: Json
+  created_at: string
+}
 
 // Must be a `type` (not `interface`) or supabase-js infers table types as `never`.
 export type Database = {
@@ -335,6 +344,7 @@ export type Database = {
       credits: Tbl<CreditRow, "user_id">
       usage_events: Tbl<UsageRow, "action">
       newsletter_subscribers: Tbl<NewsletterRow, "email">
+      audit_logs: Tbl<AuditLogRow, "action">
     }
     Views: {
       [_ in never]: never

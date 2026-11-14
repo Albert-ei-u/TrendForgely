@@ -4,6 +4,7 @@ import { generateImage, type ImageStyle } from "@/lib/ai/image";
 import { generateText } from "@/lib/ai/text";
 import { imagePromptFor } from "@/lib/ai/prompts";
 import { getAuthContext } from "@/lib/supabase/auth";
+import { recordAuditEvent } from "@/lib/audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -44,6 +45,12 @@ export async function POST(req: Request) {
     const img = await generateImage(visual!, { ...size, style: style as ImageStyle, seed });
     const base64 = Buffer.from(img.bytes).toString("base64");
 
+    void recordAuditEvent({
+      actorId: user.id,
+      action: "asset.image_generated",
+      entityType: "asset",
+      metadata: { provider: img.provider, style: style || null, aspect: aspect || "1:1" },
+    });
     return NextResponse.json({
       image: `data:${img.contentType};base64,${base64}`,
       prompt: visual,

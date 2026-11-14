@@ -3,6 +3,7 @@ import { analyzeNicheData, type NicheData } from "@/lib/trends/niche";
 import { generateJSON } from "@/lib/ai/text";
 import { rateLimit } from "@/lib/rate-limit";
 import { getAuthContext } from "@/lib/supabase/auth";
+import { recordAuditEvent } from "@/lib/audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -80,6 +81,7 @@ export async function GET(req: Request) {
   try {
     const data = await analyzeNicheData(q, region, days);
     const report = await strategy(data).catch(() => null);
+    void recordAuditEvent({ actorId: user.id, action: "niche.analyzed", entityType: "niche", metadata: { region, days, queryLength: q.length } });
     return NextResponse.json({ ...data, report, aiEnabled: Boolean(process.env.OPENROUTER_API_KEY) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

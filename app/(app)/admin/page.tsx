@@ -11,14 +11,18 @@ export default async function AdminPage() {
   const role = await getAppRole(auth.user.id);
   if (role === "user") redirect("/dashboard");
 
-  const { data: users } = await supabase
-    .from("users")
-    .select("id, email, role, subscription_tier, created_at")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [{ data: users }, { data: events }, { count: activityCount }, { count: purchaseCount }] = await Promise.all([
+    supabase.from("users").select("id, email, role, subscription_tier, created_at").order("created_at", { ascending: false }).limit(50),
+    supabase.from("audit_logs").select("id, actor_id, action, entity_type, entity_id, metadata, created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("audit_logs").select("id", { count: "exact", head: true }),
+    supabase.from("purchases").select("id", { count: "exact", head: true }),
+  ]);
 
   const rows = users ?? [];
   const admins = rows.filter((user) => user.role === "admin").length;
+  const superAdmins = rows.filter((user) => user.role === "super_admin").length;
+  const emails = new Map(rows.map((user) => [user.id, user.email]));
+  const activity = events ?? [];
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -28,9 +32,11 @@ export default async function AdminPage() {
         <p className="mt-1 text-sm text-muted">Manage accounts and monitor the TrendForgely workspace.</p>
       </div>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Profiles</p><p className="mt-2 font-display text-3xl font-semibold">{rows.length}</p><p className="text-sm text-muted">Showing up to 50 accounts</p></section>
-        <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Administrators</p><p className="mt-2 font-display text-3xl font-semibold">{admins}</p><p className="text-sm text-muted">Role-protected accounts</p></section>
+        <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Administrators</p><p className="mt-2 font-display text-3xl font-semibold">{admins + superAdmins}</p><p className="text-sm text-muted">{superAdmins} super admin</p></section>
+        <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Tracked operations</p><p className="mt-2 font-display text-3xl font-semibold">{activityCount ?? 0}</p><p className="text-sm text-muted">Audit events recorded</p></section>
+        <section className="rounded-2xl border border-line bg-elevated p-5"><p className="text-xs font-medium text-muted">Purchases</p><p className="mt-2 font-display text-3xl font-semibold">{purchaseCount ?? 0}</p><p className="text-sm text-muted">Completed checkouts</p></section>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-line bg-elevated">
@@ -40,6 +46,19 @@ export default async function AdminPage() {
             <thead className="border-b border-line text-xs text-muted"><tr><th className="px-5 py-3 font-medium">Email</th><th className="px-5 py-3 font-medium">Role</th><th className="px-5 py-3 font-medium">Plan</th><th className="px-5 py-3 font-medium">Created</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((user) => <tr key={user.id}><td className="px-5 py-3">{user.email}</td><td className="px-5 py-3"><span className="rounded-full bg-violet-soft px-2 py-1 text-xs text-violet">{user.role}</span></td><td className="px-5 py-3 text-muted">{user.subscription_tier}</td><td className="px-5 py-3 text-muted">{new Date(user.created_at).toLocaleDateString()}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="mt-6 overflow-hidden rounded-2xl border border-line bg-elevated">
+        <div className="border-b border-line p-5"><h2 className="font-medium">Recent application activity</h2><p className="mt-1 text-sm text-muted">AI generation, exports, insights, and billing events recorded by the server.</p></div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-line text-xs text-muted"><tr><th className="px-5 py-3 font-medium">Time</th><th className="px-5 py-3 font-medium">Actor</th><th className="px-5 py-3 font-medium">Operation</th><th className="px-5 py-3 font-medium">Entity</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {activity.map((event) => <tr key={event.id}><td className="whitespace-nowrap px-5 py-3 text-muted">{new Date(event.created_at).toLocaleString()}</td><td className="px-5 py-3">{event.actor_id ? emails.get(event.actor_id) ?? "Account" : "System"}</td><td className="px-5 py-3"><span className="rounded-full bg-violet-soft px-2 py-1 text-xs text-violet">{event.action}</span></td><td className="px-5 py-3 text-muted">{event.entity_type ?? "—"}{event.entity_id ? ` · ${event.entity_id.slice(0, 8)}` : ""}</td></tr>)}
+              {!activity.length && <tr><td colSpan={4} className="px-5 py-8 text-center text-sm text-muted">No activity has been recorded yet. New operations will appear here.</td></tr>}
             </tbody>
           </table>
         </div>

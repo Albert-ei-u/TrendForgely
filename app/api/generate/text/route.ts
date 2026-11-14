@@ -3,6 +3,7 @@ import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { generateText } from "@/lib/ai/text";
 import { contentPrompt, PLATFORMS, type Platform } from "@/lib/ai/prompts";
 import { getAuthContext } from "@/lib/supabase/auth";
+import { recordAuditEvent } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,12 @@ export async function POST(req: Request) {
       })
     );
 
+    void recordAuditEvent({
+      actorId: user.id,
+      action: "content.generated",
+      entityType: "content",
+      metadata: { platforms: valid, topicLength: topic.trim().length },
+    });
     return NextResponse.json({ results });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

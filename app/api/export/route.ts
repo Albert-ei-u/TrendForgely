@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { recordAuditEvent } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
@@ -24,5 +25,6 @@ export async function POST(req: Request) {
   if (!data) return NextResponse.json({ error: "No export credits left." }, { status: 402 });
 
   const { data: credits } = await supabase.from("credits").select("balance").maybeSingle();
+  void recordAuditEvent({ actorId: auth.user.id, action: "project.exported", entityType: "project", entityId: String(projectId) });
   return NextResponse.json({ ok: true, credits: credits?.balance ?? 0 });
 }

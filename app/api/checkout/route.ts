@@ -4,6 +4,7 @@ import { getPlan } from "@/lib/plans";
 import { stripe } from "@/lib/stripe";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { recordAuditEvent } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
     }
 
     const session = await stripe("/checkout/sessions", { method: "POST", body });
+    void recordAuditEvent({ actorId: userId, action: "billing.checkout_started", entityType: "checkout", entityId: session.id, metadata: { planId: plan.id } });
     return NextResponse.json({ url: session.url });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
