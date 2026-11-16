@@ -222,6 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      
       setPinned(localStorage.getItem("tf-sidebar-pinned") === "1");
     } catch {}
   }, []);
