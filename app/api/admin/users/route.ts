@@ -30,6 +30,7 @@ export async function PATCH(req: Request) {
       .maybeSingle();
 
     if (targetErr || !target) {
+      
       return NextResponse.json({ error: "Target user not found." }, { status: 404 });
     }
 
