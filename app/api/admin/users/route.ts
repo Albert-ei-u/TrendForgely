@@ -30,12 +30,13 @@ export async function PATCH(req: Request) {
       .maybeSingle();
 
     if (targetErr || !target) {
-      
+
       return NextResponse.json({ error: "Target user not found." }, { status: 404 });
     }
 
     const updates: { role?: AppRole; subscription_tier?: "free" | "pro" | "studio" } = {};
     const changes: Record<string, unknown> = { targetEmail: target.email };
+    
 
     // 1. Role change (super_admin only)
     if (body.role !== undefined && body.role !== target.role) {
