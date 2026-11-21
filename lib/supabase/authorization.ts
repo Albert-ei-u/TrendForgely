@@ -10,17 +10,17 @@ export async function getAppRole(userId: string): Promise<AppRole> {
   return data?.role ?? "user";
 }
 
-/** Use at the top of admin-only route handlers. */
+/** Use at the top of admin-only route handlers. Allows both admin and super_admin. */
 export async function requireAdmin() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { response: NextResponse.json({ error: "Please sign in." }, { status: 401 }), user: null };
+  if (!auth.user) return { response: NextResponse.json({ error: "Please sign in." }, { status: 401 }), user: null, role: "user" as AppRole };
 
   const role = await getAppRole(auth.user.id);
-  if (role !== "admin") {
-    return { response: NextResponse.json({ error: "Admin access required." }, { status: 403 }), user: null };
+  if (role !== "admin" && role !== "super_admin") {
+    return { response: NextResponse.json({ error: "Admin access required." }, { status: 403 }), user: null, role };
   }
-  return { response: null, user: auth.user };
+  return { response: null, user: auth.user, role };
 }
 
 export async function requireSuperAdmin() {

@@ -1,6 +1,6 @@
 # TrendForgely Project Status
 
-Last updated: 2026-11-08
+Last updated: 2026-11-21
 
 This document records the current application setup and the external services configured during development.
 
@@ -260,12 +260,52 @@ These services require their own environment variables from `.env.example`.
 - [ ] Confirm the webhook changes credits and plan status.
 - [ ] Rotate any credentials that were previously exposed during setup.
 
-## AI-native and scaling improvements to revisit
+## Admin Dashboard & Management (#5 — Completed)
 
-- [ ] Move shared trend, niche, and rate-limit caching from per-instance memory to Upstash Redis/Redis when traffic grows or the app runs on multiple server instances.
-- [ ] Add cache hit/miss metrics and cache invalidation controls so trend freshness can be monitored.
-- [ ] Keep public trend responses CDN-cacheable while keeping user-specific AI generations private.
-- [ ] Add model routing by task: text, image, video, voice, transcription, and safety checks.
-- [ ] Pin production AI model IDs instead of relying on a random free-model router for consistent output quality.
-- [ ] Build the admin dashboard and admin-only management routes on top of the new `user`/`admin` role system.
-- [ ] Add super-admin-only tools for role management, global settings, integrations, audit logs, and platform-wide analytics.
+The Admin Console (`/admin`) and Management API (`/api/admin/users`) support role-based administration:
+
+- **Super Administrators (`super_admin`):**
+  - Change account roles (`user`, `admin`, `super_admin`) with self-demotion protection.
+  - Change user subscription tiers (`free`, `pro`, `studio`).
+  - Grant or deduct export credits (`-1`, `+1`, `+5`).
+  - View live application audit logs (`audit_logs`), including detailed diffs for `admin.user_updated` events.
+- **Administrators (`admin`):**
+  - Search/filter user accounts.
+  - Manage user subscription tiers (`free`, `pro`, `studio`) and export credits.
+- Relevant files:
+  - `app/(app)/admin/page.tsx`
+  - `app/(app)/admin/users-table.tsx`
+  - `app/api/admin/users/route.ts`
+  - `lib/supabase/authorization.ts`
+
+## Remaining Roadmap & Functional Gaps (To Be Tackled Later)
+
+### 1. Video Generation & Persistence
+- [ ] **Audio / Voiceover / Background Music:** `lib/video/makeVideo.ts` currently records a silent HTML5 `<canvas>` stream (`canvas.captureStream(30)`). Add TTS voiceover generation (e.g., ElevenLabs / OpenAI Audio) and/or background music mixed via Web Audio API `AudioContext`.
+- [ ] **True AI Video Generation Model:** Optionally integrate a text-to-video / image-to-video model (e.g., via fal.ai, Replicate, Runway, or Luma) alongside the browser Ken Burns slideshow renderer.
+- [ ] **Cloud & IndexedDB Video Persistence:**
+  - `lib/project.ts` keeps `videoBlob` in memory only and strips `video: undefined` on save.
+  - `lib/library.ts` (`cloud.put()` and `toSaved()`) currently ignores `kind === "video"` assets. Update `library.ts` to upload rendered video blobs to the private `assets` Supabase Storage bucket and restore signed URLs when opening a saved project.
+- [ ] **Background Tab Rendering Resilience:** `makeVideo.ts` uses `requestAnimationFrame` in real time, which browsers throttle when the tab is backgrounded. Switch to an offline/WebCodecs or worker-driven frame clock so rendering doesn't stutter when switching tabs.
+
+### 2. Paywall, Checkout & Export Security
+- [ ] **Server-Side Watermarking / Paywall Enforcement:**
+  - `app/api/generate/image/route.ts` currently returns full-resolution, unwatermarked base64 images to the browser, and watermarks in Studio (`app/(app)/studio/page.tsx`) and Checkout (`app/(app)/checkout/page.tsx`) are CSS text overlays. Burn watermarks server-side on preview images or serve clean originals only after `export_project()` verification.
+  - Restrict or gate raw copy-to-clipboard in Studio for unexported projects if strict paywalling is desired.
+- [ ] **Pro & Studio Subscriber Instant Unlock on Checkout:**
+  - In `app/(app)/checkout/page.tsx`, the "Unlock without paying" flow only checks `(credits ?? 0) > 0`. Update it to also check `plan === "pro" || plan === "studio"` (since `export_project()` RPC already grants free unlimited exports to active subscribers) so Pro/Studio users can unlock with one click instead of seeing the Stripe payment form.
+- [ ] **Cloud Fallback on Checkout Reload:**
+  - `saveProject()` in `lib/project.ts` strips base64 images when `sessionStorage` exceeds its ~5MB quota. Update `app/(app)/checkout/page.tsx` to fall back to `getSaved(project.id)` from Supabase/IndexedDB when returning from a Stripe redirect so images are never missing.
+
+### 3. Advertised Plan Features & Account Settings
+- [ ] **Stripe Customer Billing Portal:** Add `/api/billing/portal` and a "Manage subscription" button in `app/(app)/settings/page.tsx` so Pro and Studio subscribers can cancel, upgrade, or update payment methods.
+- [ ] **Editable User Profile:** Allow users to update their `full_name`, `avatar_url`, and default `region` in `/settings`.
+- [ ] **Pro Plan — Brand Kit & Saved Tones:** Add database storage and Studio UI for custom brand colors, watermarks/logos, and custom saved tones (promised in `lib/plans.ts`).
+- [ ] **Studio Plan — Team Seats & API Access:** Add team/workspace membership tables, invite flows, and API key management for the `$49/mo` Studio tier.
+
+### 4. AI Provider Reliability, Persistent Rate Limiting & Codebase Cleanup
+- [ ] **Pin Production AI Models:** Replace the default `openrouter/free` random model router (`lib/ai/text.ts`) and keyless Pollinations fallback (`lib/ai/image.ts`) with pinned, reliable production models and task-specific routing.
+- [ ] **Persistent Rate Limiting & Trend Caching:**
+  - `lib/rate-limit.ts` and `lib/trends/fetch.ts` currently use in-memory `Map` objects that reset on serverless cold starts. Wire them to the existing `usage_events` and `trending_topics` Supabase tables (or Upstash Redis).
+- [ ] **Dynamic Community Formats:** `app/(app)/community/page.tsx` currently renders 10 hardcoded templates. Connect it to the database so users can publish, browse, and upvote community formats.
+- [ ] **Clean Up Unused Edge Function & Service Stubs:** Remove or consolidate the unused stub functions in `supabase/functions/*` (`ai-content-generate`, `content-export`, `stripe-webhook`, `trending-scraper`) and unused helpers in `lib/services/*`.
