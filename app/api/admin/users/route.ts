@@ -35,6 +35,7 @@ export async function PATCH(req: Request) {
 
     const updates: { role?: AppRole; subscription_tier?: "free" | "pro" | "studio" } = {};
     const changes: Record<string, unknown> = { targetEmail: target.email };
+
     // 1. Role change (super_admin only)
     if (body.role !== undefined && body.role !== target.role) {
       if (actorRole !== "super_admin") {
